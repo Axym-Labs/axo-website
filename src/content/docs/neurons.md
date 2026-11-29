@@ -37,7 +37,31 @@ torch.Size([3, 1000]) torch.Size([3, 1000])
 
 The voltage comes in model units, `(mV - VOLTAGE_OFFSET) / VOLTAGE_SCALE` with an offset of -67.7 mV and a scale of 10 mV. The spike output is a logit for a spike in each ms; a spike train follows from a threshold on it, and the evaluation fits that threshold per cell so that the predicted spike count on validation traces equals the true one ([evaluation](/evaluation/)). Both outputs are causal, so the output of a ms depends only on the input up to that ms.
 
-The input may also be a `Batch` of packed AxoBench events ([packed data](/api/data/)); the model then sums one site row per event instead of multiplying the dense tensor, which is how the evaluation runs.
+## Pass sparse events
+
+About 1% of the input channels carry an event in a ms, so a dense input tensor is mostly zeros: one second of one neuron takes 5 MB as float32. A `Batch` stores the events once, as the channel of every event in order of window and ms together with the number of events in each ms, and the model then adds one site row per event instead of multiplying the dense tensor; the evaluation reads the packed AxoBench data this way. A batch can also be built from event lists:
+
+```python
+from axosim.neuron.data import Batch
+
+window = torch.tensor([0, 0, 1, 1])                              # events as (window, ms, channel),
+ms = torch.tensor([10, 10, 250, 900])                            # sorted by window and ms
+channel = torch.tensor([5, 700, 12, 639 + 12])                   # 700 and 651 are inhibitory channels
+counts = torch.zeros(2, 1000, dtype=torch.uint8)
+counts.index_put_((window, ms), torch.ones(len(ms), dtype=torch.uint8), accumulate=True)
+batch = Batch(channels=channel.to(torch.int16), counts=counts, soma_mv=torch.zeros(2, 1000),
+              spikes=torch.zeros(2, 1000, dtype=torch.uint8), cell=torch.tensor([0, 0]))
+with torch.no_grad():
+    sparse_logit, _ = model(batch.to("cuda"), cell[:2])
+    dense_logit, _ = model(batch.dense_input().cuda(), cell[:2])
+print(float((sparse_logit - dense_logit).abs().max()))
+```
+
+```text
+0.0
+```
+
+The two paths agree up to floating-point rounding. A channel carries at most one event per ms, as in AxoBench. The same event-list form appears in [contact adaptation](/adaptation/), where a window's events are pairs of a contact and a ms, while the [population runtime](/populations/#drive-the-population) takes external input as summed site rows per neuron and ms.
 
 ## Step one ms at a time
 
@@ -54,16 +78,12 @@ print(float((step_logit - logit).abs().max()), float((step_mv - voltage_mv).abs(
 ```
 
 ```text
-6.389617919921875e-05 0.00031280517578125
+6.389617919921875e-05 0.00092315673828125
 ```
 
 The differences are floating-point rounding between the fused sequence kernels and the single steps. `stepper.reset()` returns every neuron to its initial state. The [reference network](/network/) builds a connected population from a `Stepper`, and the [population runtime](/populations/) fuses the same computation for the small model into one GPU kernel.
 
 ## Common errors
-
-<p class="error-callout"><code>ModuleNotFoundError: No module named 'fla'</code></p>
-
-A model with synaptic filter banks ran on CUDA without the filter kernels. Install `flash-linear-attention` ([installation](/installation/#add-the-gpu-dependencies)).
 
 <p class="error-callout"><code>AssertionError: unsupported configuration</code></p>
 

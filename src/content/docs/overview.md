@@ -60,11 +60,11 @@ AxoSim provides learned surrogates of biological neurons, trained on [AxoBench](
 </svg></figure>
 <!-- fidelity-figure:end -->
 
-<p class="figure-caption">Fidelity on the AxoBench v2 test split, averaged over the 12 training cells; higher Mean F1 and lower voltage errors are better. TCN and Branch-ELM are the AxoBench baselines, trained on the public training split only; the AxoSim models also saw 16,000 more simulated traces per Allen cell. The values are in the table under <a href="/models/#fidelity-on-axobench">choose a model</a>.</p>
+<p class="figure-caption">Fidelity on the AxoBench v2 test split, averaged over the 12 training cells; higher Mean F1 and lower voltage errors are better. TCN and Branch-ELM are the AxoBench baselines, trained on the 2,000 traces per cell of the minimal variant; the AxoSim models saw the 8,000 of the full variant and 16,000 more simulated traces per Allen cell. The values are in the table under <a href="/models/#fidelity-on-axobench">choose a model</a>.</p>
 
 ## Models
 
-The **small** model (34,466 parameters) is the one the population runtime executes; the **medium** model (525,058 parameters) is the more accurate single neuron. Both exceed the AxoBench baselines on all three metrics; besides AxoBench's 8,000 training traces per cell, they saw 16,000 more traces per Allen cell, simulated with the same cell models and input statistics, while the baselines were trained on the public training split only. A high-fidelity model follows. [Choose a model](/models/) compares them, and [run a neuron model](/neurons/) shows the input format, the outputs and the step-by-step execution.
+The **small** model (34,466 parameters) is the one the population runtime executes; the **medium** model (525,058 parameters) is the more accurate single neuron. Both exceed the AxoBench baselines on all three metrics; they saw AxoBench's 8,000 training traces per cell and 16,000 more per Allen cell, simulated with the same cell models and input statistics, while the baselines were trained on the 2,000 traces per cell of the minimal variant, with the clipped voltage as target. A high-fidelity model follows. [Choose a model](/models/) compares them, and [run a neuron model](/neurons/) shows the input format, the outputs and the step-by-step execution.
 
 ## Populations
 

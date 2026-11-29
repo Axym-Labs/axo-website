@@ -6,16 +6,32 @@ apiGroup: Data and evaluation
 order: 221
 ---
 
-AxoBench v2 stores the input of a trace as a dense `(6000, 1278)` int8 array of which about 1% is nonzero. `pack` rewrites a dataset root into flat arrays per split and cell: the channel of every event in time order, the event count up to each ms, the somatic voltage and the spikes. Events are +1 on the 639 excitatory and -1 on the 639 inhibitory channels, so the channel alone identifies an event. `Traces` memory-maps the packed arrays and cuts windows out of them. The [evaluation guide](/evaluation/) shows the commands in order.
+AxoBench v2 stores the input of a trace as a dense `(6000, 1278)` int8 array of which about 1% is nonzero. `pack` rewrites a dataset root into flat arrays per split and cell: the channel of every event in time order, the event count up to each ms, the somatic voltage and the spikes. Events are +1 on the 639 excitatory and -1 on the 639 inhibitory channels, so the channel alone identifies an event. `Traces` memory-maps the packed arrays, so several processes share one copy through the page cache, and cuts windows out of them as a `Batch`. The [evaluation guide](/evaluation/#prepare-the-data) shows the commands in order; the examples here read a packed root in `./packed`.
 
-Module `axosim.neuron.data`, revision [`98327e0`](https://github.com/Axym-Labs/axosim/tree/98327e0118aa8d424af482639900d11998332a3d).
+Module `axosim.neuron.data`, revision [`76b4a8c`](https://github.com/Axym-Labs/axosim/tree/76b4a8ca17d14f21a6b86c417bee2c31430e32af).
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
 | `STEPS` | `6000` | ms per AxoBench trace. |
-| `CHANNELS` | `1278` | Input channels per cell. |
+| `CHANNELS` | `1278` | Input channels per cell: 639 excitatory, then 639 inhibitory. |
 | `EXCITATORY` | `639` | Number of excitatory channels; channels from here on are inhibitory. |
-| `SPLITS` | `('train', 'val', 'test')` | Dataset splits. |
+| `SPLITS` | `('train', 'val', 'test')` | Dataset splits that `pack` and `pack_fine_voltage` read. |
+| `ARRAYS` | `{'channels': np.uint16, 'offsets': np.uint32, 'soma_mv': np.float32, 'spikes': np.uint8}` | Packed arrays and their dtypes. |
+| `SUBSTEPS` | `4` | Samples per ms of the 4 kHz voltage. |
+
+## Packed layout
+
+| File | Dtype | Content |
+| --- | --- | --- |
+| `channels.bin` | uint16 | Channel of every event, traces concatenated, events in time order. |
+| `offsets.bin` | uint32 | `(traces, 6001)` events before each ms within the trace. |
+| `soma_mv.bin` | float32 | `(traces, 6000)` somatic voltage in mV. |
+| `spikes.bin` | uint8 | `(traces, 6000)` spikes, 0 or 1. |
+| `starts.npy` | int64 | `(traces + 1,)` first event of each trace in `channels.bin`. |
+| `ids.json` | | AxoBench sample id of every trace. |
+| `soma_fine.bin` | float16 | `(traces, 6000, 4)` voltage at 4 kHz, written by `pack_fine_voltage`. |
+
+A packed split of AxoBench v2's minimal variant takes about a tenth of the shards' size. `pack` checks that every bin holds at most one event per channel and fewer than 256 events.
 
 <section class="api-symbol" id="api-pack">
 
@@ -32,13 +48,13 @@ axosim.neuron.data.pack(
 ) -> None
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/98327e0118aa8d424af482639900d11998332a3d/src/axosim/neuron/data.py#L108-L123)
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L108-L123)
 
 </div>
 
 Pack the splits and the out-of-distribution folders of a dataset root.
 
-Writes `<out>/<split>/<cell>/` and, for every condition, `<out>/ood/<condition>/baseline/<cell>/` and `.../intervention/<cell>/`, each with `channels.bin`, `offsets.bin`, `soma_mv.bin`, `spikes.bin`, `starts.npy` and `ids.json`, and copies `morphologies.json`. Folders that are complete are skipped.
+Writes `<out>/<split>/<cell>/` and, for every condition, `<out>/ood/<condition>/baseline/<cell>/` and `.../intervention/<cell>/` in the [packed layout](#packed-layout), and copies `morphologies.json`. Folders that are complete (`ids.json` written) are skipped, so an interrupted run resumes.
 
 <p class="api-label">Parameters</p>
 
@@ -70,11 +86,11 @@ axosim.neuron.data.pack_fine_voltage(
 ) -> None
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/98327e0118aa8d424af482639900d11998332a3d/src/axosim/neuron/data.py#L92-L98)
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L92-L98)
 
 </div>
 
-Add the 4 kHz somatic voltage to packed splits, as float16 `soma_fine.bin`.
+Add the 4 kHz somatic voltage to packed splits, as float16 `soma_fine.bin`. Folders that have it are skipped.
 
 <p class="api-label">Parameters</p>
 
@@ -109,30 +125,47 @@ axosim.neuron.data.Batch(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/98327e0118aa8d424af482639900d11998332a3d/src/axosim/neuron/data.py#L126-L161)
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L126-L161)
 
 </div>
 
-A batch of windows whose input events are stored once, ordered by window and ms.
+A batch of windows whose input events are stored once, ordered by window and ms. `Neuron.forward` accepts it directly and sums one site row per event.
 
 <p class="api-label">Parameters</p>
 
 <dl class="api-parameters">
 <dt><code>channels</code> <span class="api-type">torch.Tensor</span></dt>
-<dd><span class="api-default">required.</span> <code>(events,)</code> channel of every event.</dd>
+<dd><span class="api-default">required.</span> <code>(events,)</code> int16 channel of every event.</dd>
 <dt><code>counts</code> <span class="api-type">torch.Tensor</span></dt>
-<dd><span class="api-default">required.</span> <code>(batch, steps)</code> number of events in each ms.</dd>
+<dd><span class="api-default">required.</span> <code>(batch, steps)</code> uint8 number of events in each ms.</dd>
 <dt><code>soma_mv</code> <span class="api-type">torch.Tensor</span></dt>
-<dd><span class="api-default">required.</span> <code>(batch, steps)</code> somatic voltage in mV.</dd>
+<dd><span class="api-default">required.</span> <code>(batch, steps)</code> float32 somatic voltage in mV.</dd>
 <dt><code>spikes</code> <span class="api-type">torch.Tensor</span></dt>
-<dd><span class="api-default">required.</span> <code>(batch, steps)</code> spikes, 0 or 1.</dd>
+<dd><span class="api-default">required.</span> <code>(batch, steps)</code> uint8 spikes, 0 or 1.</dd>
 <dt><code>cell</code> <span class="api-type">torch.Tensor</span></dt>
-<dd><span class="api-default">required.</span> <code>(batch,)</code> index into <code>Traces.cells</code>.</dd>
+<dd><span class="api-default">required.</span> <code>(batch,)</code> int64 index into <code>Traces.cells</code>.</dd>
 <dt><code>soma_fine</code> <span class="api-type">torch.Tensor | None</span></dt>
-<dd><span class="api-default">default <code>None</code>.</span> <code>(batch, steps, 4)</code> voltage at t, t + 0.25, t + 0.5 and t + 0.75 ms, when read with <code>fine_voltage</code>.</dd>
+<dd><span class="api-default">default <code>None</code>.</span> <code>(batch, steps, 4)</code> float16 voltage at t, t + 0.25, t + 0.5 and t + 0.75 ms, when read with <code>fine_voltage</code>.</dd>
 <dt><code>states</code> <span class="api-type">torch.Tensor | None</span></dt>
-<dd><span class="api-default">default <code>None</code>.</span> <code>(batch, steps, variables)</code> standardized internal states of the detailed model, when read with <code>states</code>.</dd>
+<dd><span class="api-default">default <code>None</code>.</span> <code>(batch, steps, variables)</code> float32 standardized internal states of the detailed model, when read with <code>states</code>.</dd>
 </dl>
+
+<p class="api-label">Example</p>
+
+```python
+import torch
+from axosim.neuron.data import Batch
+
+# one window of 3 ms: channel 5 in ms 0, channels 700 and 9 in ms 2
+batch = Batch(channels=torch.tensor([5, 700, 9], dtype=torch.int16), counts=torch.tensor([[1, 0, 2]], dtype=torch.uint8),
+              soma_mv=torch.zeros(1, 3), spikes=torch.zeros(1, 3, dtype=torch.uint8), cell=torch.tensor([0]))
+dense = batch.dense_input()
+print(dense.shape, dense[0, 0, 5].item(), dense[0, 2, 700].item())
+```
+
+```text
+torch.Size([1, 3, 1278]) 1.0 -1.0
+```
 
 <section class="api-method" id="api-batch-to">
 
@@ -144,11 +177,11 @@ A batch of windows whose input events are stored once, ordered by window and ms.
 Batch.to(device: torch.device | str) -> 'Batch'
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/98327e0118aa8d424af482639900d11998332a3d/src/axosim/neuron/data.py#L138-L140)
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L138-L140)
 
 </div>
 
-The batch on another device.
+The batch on another device (non-blocking copies).
 
 <p class="api-label">Parameters</p>
 
@@ -177,7 +210,7 @@ The batch on another device.
 Batch.cat(first: 'Batch', second: 'Batch') -> 'Batch'
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/98327e0118aa8d424af482639900d11998332a3d/src/axosim/neuron/data.py#L142-L153)
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L142-L153)
 
 </div>
 
@@ -211,7 +244,7 @@ The windows of two batches (a static method).
 Batch.dense_input() -> torch.Tensor
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/98327e0118aa8d424af482639900d11998332a3d/src/axosim/neuron/data.py#L155-L161)
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L155-L161)
 
 </div>
 
@@ -221,7 +254,7 @@ The dense input.
 
 <dl class="api-parameters">
 <dt><code>inputs</code> <span class="api-type">Tensor</span></dt>
-<dd><code>(batch, steps, 1278)</code>, +1 for excitatory and -1 for inhibitory events.</dd>
+<dd><code>(batch, steps, 1278)</code> float32, +1 for excitatory and -1 for inhibitory events.</dd>
 </dl>
 
 </section>
@@ -244,7 +277,7 @@ axosim.neuron.data.Traces(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/98327e0118aa8d424af482639900d11998332a3d/src/axosim/neuron/data.py#L164-L244)
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L164-L244)
 
 </div>
 
@@ -256,7 +289,7 @@ Packed traces of some cells, concatenated in cell order.
 <dt><code>folder</code> <span class="api-type">Path | list[Path]</span></dt>
 <dd><span class="api-default">required.</span> A packed split folder, such as <code>&lt;out&gt;/val</code>, or several whose traces of a cell are joined.</dd>
 <dt><code>cells</code> <span class="api-type">list[str]</span></dt>
-<dd><span class="api-default">required.</span> Cell names.</dd>
+<dd><span class="api-default">required.</span> Cell names; cells without a folder contribute no traces.</dd>
 <dt><code>limit_per_cell</code> <span class="api-type">int | None</span></dt>
 <dd><span class="api-default">default <code>None</code>.</span> Read at most this many traces per cell.</dd>
 <dt><code>fine_voltage</code> <span class="api-type">bool</span></dt>
@@ -272,7 +305,25 @@ Packed traces of some cells, concatenated in cell order.
 <dd>Cell names; <code>Batch.cell</code> indexes this list.</dd>
 <dt><code>ids</code></dt>
 <dd>AxoBench sample id of every trace (a property).</dd>
+<dt><code>cell_of</code></dt>
+<dd><code>(traces,)</code> cell index of every trace.</dd>
 </dl>
+
+<p class="api-label">Example</p>
+
+```python
+from pathlib import Path
+import numpy as np
+from axosim.neuron.data import Traces
+
+val = Traces(Path("packed/val"), ["specimen_485574832"])
+batch = val.batch(np.arange(4), first_step=1000, steps=500)
+print(len(val), batch.counts.shape, batch.soma_mv.shape)
+```
+
+```text
+250 torch.Size([4, 500]) torch.Size([4, 500])
+```
 
 <section class="api-method" id="api-traces-batch">
 
@@ -288,7 +339,7 @@ Traces.batch(
 ) -> Batch
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/98327e0118aa8d424af482639900d11998332a3d/src/axosim/neuron/data.py#L217-L244)
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L217-L244)
 
 </div>
 
@@ -310,6 +361,31 @@ Windows `[first_step, first_step + steps)` of the given traces.
 <dl class="api-parameters">
 <dt><code>batch</code> <span class="api-type">Batch</span></dt>
 <dd>On the CPU.</dd>
+</dl>
+
+</section>
+
+<section class="api-method" id="api-traces-len">
+
+### Traces.__len__
+
+<div class="api-signature">
+
+```python
+Traces.__len__() -> int
+```
+
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L210-L211)
+
+</div>
+
+Number of traces.
+
+<p class="api-label">Returns</p>
+
+<dl class="api-parameters">
+<dt><code>count</code> <span class="api-type">int</span></dt>
+<dd></dd>
 </dl>
 
 </section>

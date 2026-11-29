@@ -88,6 +88,8 @@ for _ in range(100):
 
 `capture` runs three warm-up updates on a side stream, captures one more and then restores the efficacies and the optimizer state, so the captured step starts from where the eager updates left off. A `gradient_transform`, such as a call to `torch.nn.utils.clip_grad_norm_`, runs between the backward pass and the optimizer step. A call with inputs of another shape or dtype raises `ValueError`.
 
+Each call copies the new inputs and targets into the graph's static buffers, so they may live anywhere on the GPU, but the parameters, the optimizer's state and the parameter groups must stay the objects that were captured; recapture after changing any of them or the shapes. Before relying on replay, compare a few captured updates with eager updates from the same starting state, and debug variable windows or changing losses in eager mode. When timing, report the capture separately from the steady-state update and state what an update includes (forward, loss, backward, clipping, optimizer step, synchronization); a forward-and-backward time alone is a narrower quantity.
+
 ## Common errors
 
 <p class="error-callout"><code>AssertionError: the model runs in training mode (cuDNN backward needs it), so without dropout</code></p>

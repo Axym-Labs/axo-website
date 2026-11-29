@@ -40,17 +40,21 @@ Contact `j` of source `s` is computed from a hash of `(s, j, seed)` whenever `s`
 
 ## Drive the population
 
-External input enters in one of two ways. `set_drive` generates it inside the neuron kernel: for each cell it takes the mean and a Cholesky factor of the covariance of the site-row input per ms, and every neuron draws a Gaussian sample from them every ms. For Poisson events at `rates` per channel and ms, the mean is the rate-weighted sum of the cell's signed site rows and the covariance the rate-weighted sum of their outer products:
+External input enters in one of two ways. `set_drive` generates it inside the neuron kernel: for each cell it takes the mean and a Cholesky factor of the covariance of the site-row input per ms, and every neuron draws a Gaussian sample from them every ms. For Poisson events at `rates` per channel and ms, the mean is the rate-weighted sum of the cell's signed site rows and the covariance the rate-weighted sum of their outer products. The example takes the mean channel rates of AxoBench's training inputs, about 14 events per ms over all channels, from the packed training split ([prepare the data](/evaluation/#prepare-the-data)):
 
 ```python
-rates = torch.full((1278,), 0.01, device="cuda")                 # events per ms on every channel
+from pathlib import Path
+from axosim.neuron.network import channel_rates
+
+rates = channel_rates(Path("~/.cache/axosim/packed").expanduser(), saved["cells"]).cuda()
+# without the training split, a uniform rate of the same mean: torch.full((1278,), 0.011, device="cuda")
 rows = population.table                                          # (cells, 1278, 16) signed site rows
 mean = torch.einsum("c,kcr->kr", rates, rows)
 covariance = torch.einsum("c,kcr,kcs->krs", rates, rows, rows) + 1e-6 * torch.eye(16, device="cuda")
 population.set_drive(mean, torch.linalg.cholesky(covariance))
 ```
 
-The [reference network](/network/#drive-it-with-axobench-statistics) shows how to read the mean channel rates of AxoBench's training inputs, about 14 events per ms over all channels, with `channel_rates`. Alternatively, `step(extra)` adds a precomputed input of shape `(block, neurons, 16)`, the sum of the signed site rows of each neuron's external events in each ms of the block, which suits recorded or structured input.
+Alternatively, `step(extra)` adds a precomputed input of shape `(block, neurons, 16)`, the sum of the signed site rows of each neuron's external events in each ms of the block, which suits recorded or structured input.
 
 ## Set thresholds and homeostasis
 
@@ -63,7 +67,7 @@ from axobench.metrics import event_count_matched_threshold
 from axosim.neuron.data import Traces
 from axosim.neuron.evaluate import IGNORED_STEPS, predict
 
-val = Traces(Path("packed/val"), ["specimen_485574832"])
+val = Traces(Path("~/.cache/axosim/packed/val").expanduser(), ["specimen_485574832"])
 rows = np.arange(50)
 scores, _ = predict(model, val, rows, saved["cell_index"]["specimen_485574832"], "cuda")
 spikes = int(val.batch(rows).spikes[:, IGNORED_STEPS:].sum())
@@ -116,14 +120,14 @@ for second in range(1, 6):
 ```
 
 ```text
-second 1: 0.06 Hz, mean threshold -6.07
-second 2: 3.97 Hz, mean threshold -7.42
-second 3: 1.15 Hz, mean threshold -3.93
-second 4: 3.07 Hz, mean threshold -7.26
-second 5: 4.53 Hz, mean threshold -6.72
+second 1: 0.69 Hz, mean threshold -5.60
+second 2: 5.52 Hz, mean threshold -5.29
+second 3: 1.90 Hz, mean threshold -5.03
+second 4: 3.85 Hz, mean threshold -6.47
+second 5: 3.98 Hz, mean threshold -6.55
 ```
 
-The rate approaches the 4 Hz target within a few seconds, with a slow oscillation, while homeostasis lowers the thresholds far below the calibrated values: this homogeneous drive is weaker than AxoBench's modulated inputs. The numbers vary slightly from run to run, because the router adds contact rows with atomic operations in no fixed order.
+The rate approaches the 4 Hz target within a few seconds, with a slow oscillation, while homeostasis lowers the thresholds far below the calibrated values: homogeneous Poisson input at AxoBench's mean rates is weaker than AxoBench's own inputs, whose rates are modulated. The numbers vary slightly from run to run, because the router adds contact rows with atomic operations in no fixed order.
 
 `population.reset()` clears the neuron states, pending contact events and clock and sets the rate estimates back to the target rate, while the current thresholds and the drive stay.
 

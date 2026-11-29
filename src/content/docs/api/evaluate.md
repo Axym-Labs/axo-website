@@ -8,12 +8,14 @@ order: 222
 
 The evaluation reads packed AxoBench v2 data and applies AxoBench's `metric_set` per cell, with the spike threshold of each cell fitted to its spike count on validation traces. It needs AxoBench with `axobench.metrics.metric_set` (the `main` branch). The [evaluation guide](/evaluation/) defines the metrics and shows the commands.
 
-Module `axosim.neuron.evaluate`, revision [`98327e0`](https://github.com/Axym-Labs/axosim/tree/98327e0118aa8d424af482639900d11998332a3d).
+Module `axosim.neuron.evaluate`, revision [`76b4a8c`](https://github.com/Axym-Labs/axosim/tree/76b4a8ca17d14f21a6b86c417bee2c31430e32af).
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
 | `IGNORED_STEPS` | `500` | ms at the start of every trace that no metric counts. |
 | `METRICS` | `('mean_f1', 'event_error_mv', 'subthreshold_error_mv')` | Keys of the reported metrics. |
+| `DEFAULT_DATA` | `'~/.cache/axosim/packed'` | Packed root that the command line reads when `$AXOSIM_DATA` is not set. |
+| `OWN_SPIKES` | `{}` | Closed-loop thresholds per model cell index; when set, `predict` runs spike-feedback models on their own spikes. `evaluate(own_spikes=True)` fills it. |
 
 <section class="api-symbol" id="api-evaluate">
 
@@ -35,13 +37,13 @@ axosim.neuron.evaluate.evaluate(
 ) -> dict
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/98327e0118aa8d424af482639900d11998332a3d/src/axosim/neuron/evaluate.py#L43-L74)
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/evaluate.py#L46-L77)
 
 </div>
 
 Score cells on one split.
 
-For each cell, the spike threshold is the one at which the predicted spike count on validation traces equals the true count: the first `calibration` validation traces when the validation or the training split is scored, all of them otherwise. On the validation split the remaining traces are scored. The event thresholds of the voltage metrics come from the scored traces.
+For each cell, the spike threshold is the one at which the predicted spike count on validation traces equals the true count: the first `calibration` validation traces when the validation or the training split is scored, all of them otherwise. On the validation split the remaining traces are scored. The event thresholds of the voltage metrics come from the scored traces. Every cell needs validation traces, which the three held-out cells of AxoBench v2 do not have.
 
 <p class="api-label">Parameters</p>
 
@@ -49,7 +51,7 @@ For each cell, the spike threshold is the one at which the predicted spike count
 <dt><code>model</code></dt>
 <dd><span class="api-default">required.</span> Model.</dd>
 <dt><code>data</code> <span class="api-type">Path</span></dt>
-<dd><span class="api-default">required.</span> Packed dataset root.</dd>
+<dd><span class="api-default">required.</span> Packed dataset root (a <code>Path</code>).</dd>
 <dt><code>cell_index</code> <span class="api-type">dict[str, int]</span></dt>
 <dd><span class="api-default">required.</span> Model index of each cell name (<code>saved["cell_index"]</code>).</dd>
 <dt><code>cells</code> <span class="api-type">list[str]</span></dt>
@@ -73,6 +75,22 @@ For each cell, the spike threshold is the one at which the predicted spike count
 <dd><code>{cell: {"mean_f1", "event_error_mv", "subthreshold_error_mv"}}</code> and <code>"mean"</code>, the mean over the cells.</dd>
 </dl>
 
+<p class="api-label">Example</p>
+
+```python
+from pathlib import Path
+from axosim import load_pretrained
+from axosim.neuron.evaluate import evaluate, format_row
+
+model, saved = load_pretrained("small", device="cuda")
+result = evaluate(model, Path("packed"), saved["cell_index"], ["specimen_485574832"], "cuda", split="val", limit=20)
+print(sorted(result))
+```
+
+```text
+['mean', 'specimen_485574832']
+```
+
 </section>
 
 <section class="api-symbol" id="api-evaluate-ood">
@@ -91,7 +109,7 @@ axosim.neuron.evaluate.evaluate_ood(
 ) -> dict
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/98327e0118aa8d424af482639900d11998332a3d/src/axosim/neuron/evaluate.py#L77-L106)
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/evaluate.py#L80-L109)
 
 </div>
 
@@ -140,11 +158,11 @@ axosim.neuron.evaluate.predict(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/98327e0118aa8d424af482639900d11998332a3d/src/axosim/neuron/evaluate.py#L22-L40)
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/evaluate.py#L25-L43)
 
 </div>
 
-Spike scores and voltages for full traces.
+Spike scores and voltages for full traces, in batches, in evaluation mode.
 
 <p class="api-label">Parameters</p>
 
@@ -167,8 +185,27 @@ Spike scores and voltages for full traces.
 
 <dl class="api-parameters">
 <dt><code>scores, voltage</code> <span class="api-type">tuple[ndarray, ndarray]</span></dt>
-<dd>Spike logits and voltages in mV, <code>(traces, 6000)</code> each.</dd>
+<dd>Spike logits and voltages in mV, <code>(traces, 6000)</code> float32 each.</dd>
 </dl>
+
+<p class="api-label">Example</p>
+
+```python
+from pathlib import Path
+import numpy as np
+from axosim import load_pretrained
+from axosim.neuron.data import Traces
+from axosim.neuron.evaluate import predict
+
+model, saved = load_pretrained("small", device="cuda")
+val = Traces(Path("packed/val"), ["specimen_485574832"])
+scores, voltage_mv = predict(model, val, np.arange(4), saved["cell_index"]["specimen_485574832"], "cuda")
+print(scores.shape, voltage_mv.dtype)
+```
+
+```text
+(4, 6000) float32
+```
 
 </section>
 
@@ -182,7 +219,7 @@ Spike scores and voltages for full traces.
 axosim.neuron.evaluate.format_row(metrics: dict) -> str
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/98327e0118aa8d424af482639900d11998332a3d/src/axosim/neuron/evaluate.py#L109-L110)
+[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/evaluate.py#L112-L113)
 
 </div>
 
@@ -202,6 +239,18 @@ One line with the three metrics of a result entry.
 <dd></dd>
 </dl>
 
+<p class="api-label">Example</p>
+
+```python
+from axosim.neuron.evaluate import format_row
+
+print(format_row({"mean_f1": 0.4758, "event_error_mv": 11.8722, "subthreshold_error_mv": 1.0754}))
+```
+
+```text
+mean_f1 0.4758  event_error_mv 11.8722  subthreshold_error_mv 1.0754
+```
+
 </section>
 
 <section class="api-symbol" id="api-command-line">
@@ -212,13 +261,13 @@ One line with the three metrics of a result entry.
 python -m axosim.neuron.evaluate --help
 ```
 
-Evaluate a checkpoint and print the result of `evaluate` (or `evaluate_ood` with `--split ood`) as JSON.
+Evaluate a checkpoint on CUDA and print the result of `evaluate` (or `evaluate_ood` with `--split ood`) as JSON.
 
 <dl class="api-parameters">
 <dt><code>checkpoint</code></dt>
-<dd><span class="api-default">required.</span> Checkpoint file written by <code>save_model</code>.</dd>
+<dd><span class="api-default">required.</span> Checkpoint file written by <code>save_model</code>, with <code>cells</code> and <code>cell_index</code> entries.</dd>
 <dt><code>--data</code></dt>
-<dd><span class="api-default">default <code>~/main/data/axobench/v2/packed</code>.</span> Packed dataset root.</dd>
+<dd><span class="api-default">default <code>$AXOSIM_DATA</code>, else <code>~/.cache/axosim/packed</code>.</span> Packed dataset root.</dd>
 <dt><code>--split</code></dt>
 <dd><span class="api-default">default <code>'val'</code>.</span> <code>val</code>, <code>test</code> or <code>ood</code>.</dd>
 <dt><code>--own-spikes</code></dt>
@@ -226,7 +275,7 @@ Evaluate a checkpoint and print the result of `evaluate` (or `evaluate_ood` with
 <dt><code>--limit</code></dt>
 <dd><span class="api-default">default <code>None</code>.</span> Scored traces per cell.</dd>
 <dt><code>--cells</code></dt>
-<dd><span class="api-default">default <code>''</code>.</span> Comma-separated cells; by default the checkpoint's training cells that the split holds.</dd>
+<dd><span class="api-default">default <code>''</code>.</span> Comma-separated cells; by default the checkpoint's training cells that the split holds. Every cell needs validation traces.</dd>
 </dl>
 
 </section>

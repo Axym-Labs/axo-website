@@ -58,7 +58,7 @@ The spike rule, the refractoriness and the homeostatic thresholds are those of t
 from pathlib import Path
 from axosim.neuron.network import channel_rates
 
-rates = channel_rates(Path("packed"), saved["cells"])            # (1278,) events per ms
+rates = channel_rates(Path("~/.cache/axosim/packed").expanduser(), saved["cells"])  # (1278,) events per ms
 drive = PoissonDrive(rates, n, scale=1.5)
 ```
 

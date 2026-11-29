@@ -24,7 +24,7 @@ SECTION = "AxoBench API"
 PAGES = [
     {
         "slug": "evaluation", "title": "Model evaluation", "group": "Evaluation", "order": 301,
-        "overview": "The model-iteration evaluator selects validation traces and intervention pairs, calls a prediction function in batches, calibrates the spike threshold on a held-out block, and returns a fixed report of metrics and 24 attention rows. evaluate_predictions applies the same protocol to stored arrays. The guide [Benchmarking with AxoBench](/axobench/benchmarking/) describes the protocol.",
+        "overview": "The iterative evaluator selects validation traces and out-of-distribution pairs, calls a prediction function in batches, calibrates one spike threshold on the first part of the selected block, and returns a fixed report of SERA-based metrics and 24 attention rows. evaluate_predictions applies the same procedure to stored arrays. It serves model iteration; benchmark results use the [metric set](/axobench-api/metric-set/) with the protocol of [benchmark a model](/axobench/benchmarking/).",
         "items": [
             ("benchmark.iteration_evaluator", "EvaluationConfig"),
             ("benchmark.iteration_evaluator", "PairedInterventionPredictions"),
@@ -52,8 +52,21 @@ PAGES = [
         ],
     },
     {
-        "slug": "metrics", "title": "Core metric functions", "group": "Metrics", "order": 303,
-        "overview": "Array-level implementations of Voltage SERA, the subthreshold voltage RMSE, Response SERA, Dynamics SERA, and the SERA skill scores. Predictions and targets are (trace, time, 2) arrays in the AxoBench target coordinate; voltages are converted to millivolts as soma/soma_scale + soma_bias_mv, and raw_soma_mv replaces the reconstructed teacher voltage when supplied. [Core metrics](/axobench/metrics/) gives the definitions.",
+        "slug": "metric-set", "title": "Metric set", "group": "Metrics", "order": 302.5,
+        "overview": "The AxoBench metric set for the traces of one neuron at 1 ms: Mean F1 over 0 to 5 ms tolerances, the event error and the subthreshold error, in mV against the unclipped voltage. Spike scores, voltages and spikes are (trace, time) arrays. The spike threshold is fitted on validation traces with event_count_matched_threshold and the event thresholds on the neuron's unchanged test traces with voltage_event_thresholds; [the metric set](/axobench/metrics/) gives the definitions and the protocol.",
+        "items": [
+            ("metrics", "metric_set"),
+            ("metrics", "event_count_matched_threshold"),
+            ("metrics", "voltage_event_thresholds"),
+            ("metrics", "voltage_event_steps"),
+            ("metrics", "event_and_subthreshold_error"),
+            ("metrics", "spike_window_mask"),
+            ("const", "metrics", ["EVENT_WINDOW_STEPS", "EVENT_QUANTILE"]),
+        ],
+    },
+    {
+        "slug": "metrics", "title": "SERA metrics", "group": "Metrics", "order": 303,
+        "overview": "Array-level implementations of the metrics of the iterative evaluator: Voltage SERA, the subthreshold voltage RMSE outside action-potential windows, Response SERA, Dynamics SERA, and the SERA skill scores. Predictions and targets are (trace, time, 2) arrays in the target coordinate; voltages are converted to millivolts as soma/soma_scale + soma_bias_mv, and raw_soma_mv replaces the reconstructed teacher voltage when supplied. [Iterate on validation traces](/axobench/benchmarking/#iterate-on-validation-traces) describes where they are used.",
         "items": [
             ("metrics", "compute_core_metric_set"),
             ("metrics", "iron_voltage_sera"),
@@ -77,7 +90,6 @@ PAGES = [
             ("metrics", "spike_event_peaks"),
             ("metrics", "spike_events"),
             ("metrics", "prevalence_matched_threshold"),
-            ("metrics", "event_count_matched_threshold"),
             ("metrics", "spike_event_matches"),
             ("metrics", "spike_event_confusion"),
             ("metrics", "spike_f1_curve"),
@@ -97,6 +109,17 @@ PAGES = [
             ("relevance", "adjusted_box_fences"),
             ("relevance", "medcouple"),
             ("relevance", "fivenum"),
+        ],
+    },
+    {
+        "slug": "hub", "title": "Downloads", "group": "Data", "order": 305.5,
+        "overview": "Download AxoBench v2 and the population contexts from the Hugging Face Hub. A variant lands in <root>/<variant> with its cell index (morphologies.json and the reconstructions); folders whose manifest lists only present files are skipped, so repeated calls work offline. [Single-neuron traces](/axobench/single-neuron/#download) shows the commands.",
+        "items": [
+            ("hub", "download_dataset"),
+            ("hub", "download_population_dataset"),
+            ("hub", "default_data_dir"),
+            ("hub", "folder_is_complete"),
+            ("const", "hub", ["REPO_ID", "POPULATION_REPO_ID", "VARIANTS", "DEFAULT_VARIANT", "PUBLIC_SPLITS", "POPULATION_SPLITS", "INTERVENTION_DOSES", "DATA_DIR_ENV"]),
         ],
     },
     {
@@ -197,7 +220,7 @@ PAGES = [
 # Shared parameter descriptions; a symbol-specific entry in DOCS takes precedence.
 COMMON = {
     "model_fn": "Prediction function mapping float32 inputs (batch, time, 1278) to (batch, time, 2) outputs: a spike score and the soma target coordinate. With supports_morphology_ids=True it is called with a morphology_ids keyword.",
-    "dataset_root": "Evaluation root containing val/ and optionally interventions/<condition>/.",
+    "dataset_root": "Dataset root containing val/ and optionally ood/<condition>/ (interventions/<condition>/ in roots up to v2.0); None downloads the validation split and the requested pairs of the minimal variant.",
     "max_samples": "Validation traces to select; None uses default_iteration_sample_limits (120).",
     "batch_size": "Traces per prediction call.",
     "max_intervention_samples": "Pairs per intervention condition; None uses the default of 40.",
@@ -227,6 +250,68 @@ COMMON = {
 }
 
 DOCS = {
+    # metric set
+    "metrics.metric_set": {
+        "summary": "The AxoBench metric set for the traces of one neuron at 1 ms: Mean F1, event error and subthreshold error. The first ignore_start steps are not evaluated.",
+        "params": {
+            "spike_scores": "Spike scores, (trace, time).",
+            "predicted_mv": "Predicted somatic voltage in mV, (trace, time).",
+            "target_spikes": "True spikes, (trace, time); values above 0.5 count.",
+            "target_mv": "True unclipped somatic voltage in mV, (trace, time).",
+            "spike_threshold": "Event threshold, fitted on validation traces with event_count_matched_threshold.",
+            "event_thresholds": "(high, low, change) thresholds of the neuron from its unchanged test traces (voltage_event_thresholds); None computes them from the given traces, which is right only when these are those traces.",
+            "ignore_start": "Initial steps excluded from every metric.",
+        },
+        "returns": [("result", "dict[str, Any]", "mean_f1, event_error_mv, subthreshold_error_mv, event_share (the share of event steps), event_thresholds, and spike_f1_curve, the F1 rows per tolerance.")],
+    },
+    "metrics.voltage_event_thresholds": {
+        "summary": "(high, low, change) event thresholds of one neuron: the quantile and 1 - quantile quantiles of the true voltage and the quantile quantile of its absolute change from the previous step, over the steps outside the spike windows. Pass the evaluated steps of the unchanged test traces.",
+        "params": {"voltage_mv": "True voltage in mV, (trace, time).", "spikes": "True spikes of the same shape.", "quantile": "Upper quantile.", "window_steps": "Half-width of the spike windows in steps."},
+        "returns": [("thresholds", "tuple[float, float, float]", "High voltage, low voltage and change thresholds in mV and mV per step.")],
+    },
+    "metrics.voltage_event_steps": {
+        "summary": "Event steps of the true output: within the spike windows, or with voltage at or beyond the high or low threshold, or with absolute change at or above the change threshold. The prediction plays no role.",
+        "params": {"voltage_mv": "True voltage in mV, (trace, time).", "spikes": "True spikes of the same shape.", "thresholds": "(high, low, change) thresholds; None computes them from the given traces.", "window_steps": "Half-width of the spike windows in steps."},
+        "returns": [("steps", "np.ndarray", "Boolean (trace, time) mask of the event steps.")],
+    },
+    "metrics.event_and_subthreshold_error": {
+        "summary": "Event error and subthreshold error in mV, pooled over all given steps: the RMSE on the event steps and on all other steps, so that rmse^2 = share * event^2 + (1 - share) * subthreshold^2.",
+        "params": {"predicted_mv": "Predicted voltage in mV, (trace, time).", "target_mv": "True unclipped voltage in mV of the same shape.", "event_steps": "Boolean event mask of the same shape."},
+        "returns": [("errors", "dict[str, float | None]", "event_error_mv and subthreshold_error_mv (None when the set is empty) and event_share.")],
+    },
+    "metrics.spike_window_mask": {
+        "summary": "Steps within window_steps of a true spike, per trace.",
+        "params": {"spikes": "True spikes, (trace, time) or (time,).", "window_steps": "Half-width of the windows in steps."},
+        "returns": [("mask", "np.ndarray", "Boolean mask of the input's shape, as (trace, time).")],
+    },
+    # hub
+    "hub.download_dataset": {
+        "summary": "Download splits and out-of-distribution folders of one AxoBench v2 variant. The defaults fetch the validation split and all pairs of the minimal variant (about 6 GB).",
+        "params": {
+            "root": "Download directory; the data land in <root>/<variant>. None uses default_data_dir() / 'v2'.",
+            "variant": "'minimal' (2,000 training traces per cell) or 'full' (8,000).",
+            "splits": "Splits among 'train', 'val' and 'test'.",
+            "interventions": "Out-of-distribution folders by name (inh_dropout_p35) or by condition, which selects its three doses; 'all' or None for none.",
+            "revision": "Hub branch, tag or commit.",
+            "max_workers": "Parallel downloads.",
+        },
+        "returns": [("root", "Path", "The variant's dataset root.")],
+    },
+    "hub.download_population_dataset": {
+        "summary": "Download the population-context corpus (train and val) and return its root.",
+        "params": {"root": "Download directory; None uses default_data_dir() / 'population'.", "splits": "Splits among 'train' and 'val'.", "revision": "Hub branch, tag or commit.", "max_workers": "Parallel downloads."},
+        "returns": [("root", "Path", "The corpus root.")],
+    },
+    "hub.default_data_dir": {
+        "summary": "The data directory: $AXOBENCH_DATA_DIR, else $XDG_CACHE_HOME/axobench, else ~/.cache/axobench.",
+        "params": {},
+        "returns": [("path", "Path", "")],
+    },
+    "hub.folder_is_complete": {
+        "summary": "Whether a folder has a manifest and every shard file it lists.",
+        "params": {"path": "Folder."},
+        "returns": [("complete", "bool", "")],
+    },
     # iteration_evaluator
     "benchmark.iteration_evaluator.EvaluationConfig": {
         "summary": "Frozen settings of the metric protocol and attention thresholds. Its fields are part of every cache protocol, so paired comparisons require equal configurations.",
@@ -875,6 +960,16 @@ DOCS = {
 }
 
 CONSTANTS = {
+    "EVENT_WINDOW_STEPS": "Half-width in steps of the windows around true spikes that count as event steps.",
+    "EVENT_QUANTILE": "Quantile of the voltage and of its absolute change above which a step is an event step (and 1 - quantile for the low voltage).",
+    "REPO_ID": "Hugging Face dataset repository of AxoBench v2.",
+    "POPULATION_REPO_ID": "Hugging Face dataset repository of the population contexts.",
+    "VARIANTS": "Variants of AxoBench v2.",
+    "DEFAULT_VARIANT": "Variant downloaded by default.",
+    "PUBLIC_SPLITS": "Splits of a variant.",
+    "POPULATION_SPLITS": "Splits of the population contexts.",
+    "INTERVENTION_DOSES": "Out-of-distribution conditions and their dose suffixes.",
+    "DATA_DIR_ENV": "Environment variable that sets the data directory.",
     "AP_PRE_STEPS": "Steps before a spike included in its action-potential window.",
     "AP_POST_STEPS": "Fallback window end after a spike.",
     "AP_FLAT_SLOPE_MV_PER_MS": "Slope below which the mean spike waveform counts as flat.",
@@ -895,6 +990,13 @@ CONSTANTS = {
 }
 
 CLI_HELP = {
+    "download-data": ("Download AxoBench v2 or the population contexts from the Hugging Face Hub.", {
+        "output": "Download directory; the data land in <output>/<variant>. Default: $AXOBENCH_DATA_DIR/v2, or .../population with --population.",
+        "variant": "AxoBench v2 variant: minimal (2,000 training traces per cell) or full (8,000).",
+        "splits": "Comma-separated splits or none; default val (train,val with --population).",
+        "interventions": "Comma-separated out-of-distribution folders (inh_dropout_p35) or conditions (all three doses), all, or none.",
+        "population": "Download the population-context corpus instead.",
+        "revision": "Hub branch, tag, or commit."}),
     "make-demo-data": ("Write deterministic synthetic shards for smoke tests.", {
         "output": "Output directory.", "samples": "Traces per shard.", "shards": "Number of shards.", "time_steps": "Steps per trace.", "input_dim": "Input channels.", "seed": "Random seed."}),
     "make-arbor-hetero-data": ("Simulate heterogeneous Arbor cable cells into shards; requires the sim extra (Arbor 0.11).", {
@@ -1166,7 +1268,7 @@ def cli_page(source, repository, commit):
     tree_text = (source / "src/axobench/cli.py").read_text()
     lines = front_matter("axobench CLI", "Every subcommand, option, and default of the axobench command.", 320, "CLI")
     lines.extend(["## Usage", "", "```bash", "axobench <command> --help", "```", "",
-                  "The `axobench` command converts and inspects data and writes diagnostic rows; it does not load models. AxoSim checkpoints are evaluated with [`axosim-evaluate-model`](/api/axobench-cli/), and other models through the [Python evaluator](/axobench-api/evaluation/). Errors in file paths or values exit with status 2 and print the message.", ""])
+                  "The `axobench` command converts and inspects data and writes diagnostic rows; it does not load models. AxoSim models are evaluated with [`axosim.neuron.evaluate`](/api/evaluate/), and other models with the [metric set](/axobench-api/metric-set/) or the [iterative evaluator](/axobench-api/evaluation/). Errors in file paths or values exit with status 2 and print the message.", ""])
     if set(commands) != set(CLI_HELP):
         raise SystemExit(f"CLI commands differ: {sorted(set(commands) ^ set(CLI_HELP))}")
     for name, parser in commands.items():
