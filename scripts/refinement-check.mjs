@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 
 const base = process.env.AXO_TEST_URL || 'http://127.0.0.1:4321';
-const artifacts = resolve(process.env.AXO_ARTIFACTS || '../axo-website-internal/documentation-migration/artifacts/refinement');
+const artifacts = resolve(process.env.AXO_ARTIFACTS || '../axo-website-internal/second-iteration-docs/artifacts/refinement');
 mkdirSync(artifacts, { recursive: true });
 const browser = await chromium.launch({headless: true, ...(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {})});
 const context = await browser.newContext({viewport: {width: 1440, height: 1050}, colorScheme: 'light'});
@@ -33,15 +33,15 @@ try {
   assert.equal(await page.locator('.resource-links a').count(), 0, 'Landing buttons must not duplicate sidebar or navbar links');
   results.push('Full-width navbar, right-side source/theme controls, unheaded start links with report, research update and interactive demo, no duplicate landing buttons.');
 
-  const compatibility = page.locator('.api-group').filter({has: page.locator('summary', {hasText: /^Compatibility$/})});
-  assert.equal(await compatibility.count(), 1);
-  assert(!(await compatibility.locator('a[href="/api/model/"]').isVisible()));
-  await compatibility.locator('summary').focus();
+  const populations = page.locator('.api-group').filter({has: page.locator('summary', {hasText: /^Populations$/})}).first();
+  assert.equal(await populations.count(), 1);
+  assert(!(await populations.locator('a[href="/api/runtime/"]').isVisible()));
+  await populations.locator('summary').focus();
   await page.keyboard.press('Enter');
-  assert(await compatibility.locator('a[href="/api/model/"]').isVisible());
-  await compatibility.locator('a[href="/api/neuronio/"]').click();
-  await page.waitForURL(base + '/api/neuronio/');
-  assert(await page.locator('.api-group[open]').filter({has: page.locator('summary', {hasText: /^Compatibility$/})}).count());
+  assert(await populations.locator('a[href="/api/runtime/"]').isVisible());
+  await populations.locator('a[href="/api/runtime/"]').click();
+  await page.waitForURL(base + '/api/runtime/');
+  assert(await page.locator('.api-group[open]').filter({has: page.locator('summary', {hasText: /^Populations$/})}).count());
   assert.equal(await page.locator('.api-group .api-group').count(), 0, 'API navigation should be exactly one level deep');
   assert(await page.locator('.api-symbol').count() > 0, 'API pages should have symbol-oriented contracts');
   assert(await page.locator('.api-signature').count() > 0);
@@ -59,7 +59,7 @@ try {
     assert.equal(await hero.evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
     assert(await hero.evaluate(el => getComputedStyle(el).backgroundImage !== 'none'));
   }
-  assert(await page.locator('.model-card code').count() >= 5, 'Catalog should show actual model IDs and API entry points');
+  assert(await page.locator('.model-card code').count() >= 5, 'Catalog should show the load calls and API entry points');
   await page.screenshot({path: join(artifacts, 'models-desktop-dark.png'), fullPage: true});
   await page.locator('.theme-toggle').click();
   await page.waitForTimeout(200);
@@ -68,28 +68,25 @@ try {
 
   await page.goto(base + '/', {waitUntil: 'networkidle'});
   assert.equal(await page.locator('.overview-figure figcaption').count(), 0, 'Caption should be normal prose outside the graphic');
-  assert(await page.locator('.figure-caption').innerText().then(text => text.includes('technical report')));
-  for (const [theme, expected] of [['light', 'central-comparison.svg'], ['dark', 'central-comparison-dark.svg']]) {
+  assert(await page.locator('.figure-caption').innerText().then(text => text.includes('AxoBench v2 test split')));
+  for (const [theme, medium] of [['light', 'rgb(63, 0, 125)'], ['dark', 'rgb(158, 154, 200)']]) {
     if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('.theme-toggle').click();
     await page.waitForTimeout(200);
-    const visibleImage = page.locator('.overview-figure img:visible');
-    assert.equal(await visibleImage.count(), 1);
-    assert((await visibleImage.getAttribute('src')).endsWith(expected));
-    assert(await visibleImage.evaluate(img => img.naturalWidth > 0));
+    assert.equal(await page.locator('.fidelity-figure path.fig-medium').count(), 3);
+    assert.equal(await page.locator('.fidelity-figure path.fig-medium').first().evaluate(el => getComputedStyle(el).fill), medium);
     await page.screenshot({path: join(artifacts, `overview-desktop-${theme}.png`), fullPage: false});
   }
   assert((await page.locator('.prose').innerText()).includes('Jonathan Schäfer'));
-  results.push('Correct light/dark radar assets, normal-text caption, and consistent coauthor citation.');
+  results.push('Theme-adaptive fidelity figure in the brand ramp, normal-text caption, and consistent coauthor citation.');
 
-  await page.goto(base + '/troubleshooting/', {waitUntil: 'networkidle'});
-  const issueSections = await page.locator('.prose h2').count();
-  assert(await page.locator('.error-callout').count() >= issueSections, 'Each issue needs its own error-template callout');
+  await page.goto(base + '/populations/', {waitUntil: 'networkidle'});
+  assert(await page.locator('.error-callout').count() >= 2, 'Common errors need their own error-template callouts');
   for (const callout of await page.locator('.error-callout').all()) {
     assert.equal(await callout.locator('li').count(), 0);
     assert(await callout.locator('code').count() > 0);
   }
-  await page.screenshot({path: join(artifacts, 'troubleshooting-desktop-dark.png'), fullPage: true});
-  results.push('Troubleshooting uses separate highlighted error-template callouts.');
+  await page.screenshot({path: join(artifacts, 'populations-errors-desktop-dark.png'), fullPage: true});
+  results.push('Common errors use separate highlighted error-template callouts.');
 
   for (const width of [768, 390, 320]) {
     await page.setViewportSize({width, height: 1000});

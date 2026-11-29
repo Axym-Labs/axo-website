@@ -1,103 +1,99 @@
 ---
-title: Inference-time adaptation
-description: Optimize behavior, morphology, and synaptic parameters through the full temporal horizon.
-section: Training and adaptation
-order: 70
+title: Adapt contacts
+description: Learn one efficacy per contact through the frozen neuron model, with full backpropagation through time, and capture the update in a CUDA graph.
+section: Guides
+order: 60
 ---
 
-## Choose adaptation parameters
+`ContactAdaptation` gives every contact of a population a trainable log-efficacy that scales the site row its events add to the target's input. The neuron model stays fixed, so a learned solution is a set of synaptic strengths that can be checked in a detailed simulator of the same cells, and the gradient of a loss on the outputs reaches every efficacy through the full window by backpropagation through time.
 
-An adapted Lite population has three parameter groups. Behavior rows are specific to individual neurons; morphology rows are shared by neurons with the same morphology index; synaptic log efficacies are specific to incoming contacts. The shared Lite model supplies the trained response map.
+## Set up the contacts
 
-Behavior coefficients modify encoded-input offset and gain, state decay, recurrent-proposal offset and gain, and native-output offset and gain. They specialize temporal responses and output calibration. Synaptic parameters scale exact contact amplitudes, and morphology parameters add the shared structural context.
-
-## Run an eager update
-
-Download [population_example.py](/examples/population_example.py) into the directory where you run this script; [build populations](/populations/) explains its construction. This example creates a controlled target by increasing every contact efficacy in an otherwise identical teacher population. It then uses all three adaptation banks to fit the changed responses:
+A contact is a target neuron and an input channel: its synaptic site, plus 639 when its source is inhibitory. The example gives each of 1,024 neurons 1,000 contacts on random channels; contacts from a [graph](/network/#build-a-graph) would use `graph.target` and `graph.site + 639 * graph.inhibitory[source]`:
 
 ```python
 import torch
-from copy import deepcopy
-from math import log
-from population_example import build_population
+import torch.nn.functional as F
+from axosim import ContactAdaptation, load_pretrained
 
-torch.manual_seed(7)
-population = build_population()
-contacts = torch.randn(3, 12, 4)
-teacher = deepcopy(population)
-with torch.no_grad():
-    teacher.synaptic_log_efficacy.add_(log(1.25))
-    target = teacher(contacts).detach()
-population.enable_adaptation_training(
-    behavior=True,
-    morphology=True,
-    synaptic=True,
-)
-trainable = list(population.trainable_adaptation_parameters())
-optimizer = torch.optim.Adam(trainable, lr=1e-3)
-
-def causal_mse(prediction, target):
-    return torch.nn.functional.mse_loss(
-        prediction[:, 4:],
-        target[:, 4:],
-    )
-
-before = causal_mse(population(contacts), target).item()
-for _ in range(20):
-    optimizer.zero_grad(set_to_none=True)
-    loss = causal_mse(population(contacts), target)
-    loss.backward()
-    torch.nn.utils.clip_grad_norm_(trainable, 1.0)
-    optimizer.step()
-after = causal_mse(population(contacts), target).item()
-print(loss.shape, len(trainable))
-print(after < before)
+model, saved = load_pretrained("small", device="cuda")
+neurons, per_neuron, steps = 1024, 1000, 256
+generator = torch.Generator(device="cuda").manual_seed(0)
+cells = torch.tensor([saved["cell_index"][name] for name in saved["cells"]], device="cuda")
+cell = cells[torch.randint(0, len(cells), (neurons,), device="cuda", generator=generator)]
+target = torch.arange(neurons, device="cuda").repeat_interleave(per_neuron)
+channel = torch.randint(0, 1278, (len(target),), device="cuda", generator=generator)
+adapt = ContactAdaptation(model, cell, target, channel)
+print(adapt.log_efficacy.shape)
 ```
 
 ```text
-torch.Size([]) 3
-True
+torch.Size([1024000])
 ```
 
-The final Boolean tests whether the controlled response discrepancy decreased. It does not identify the teacher's contact efficacies, because behavior and morphology adjustments can compensate for synaptic changes. If contact recovery is the question, enable only `synaptic=True`; enable additional banks when the task requires response or morphology calibration.
+The constructor puts the model in training mode, which the cuDNN backward of the GRU needs, and turns off the gradients of its parameters, in place. All log-efficacies start at 0, where the outputs equal those of the plain model.
 
-A controlled target makes the correct parameter change known. For detailed-teacher responses to known input edits, the [paired interventions](/axobench/interventions/) provide matched baseline and intervention traces for five conditions, including excitatory or inhibitory event removal and silencing of a band of synapse sites. Response SERA measures whether the model reproduces each change; agreement of adapted parameters with an edit is a separate question that the response metric does not answer.
+## Fit the efficacies
 
-The learning rate and twenty-step budget make this a bounded interface example; select both on development data for a scientific adaptation study. Norm clipping limits unusually large gradients. `enable_adaptation_training` freezes the shared neuron weights, and gradients span the complete temporal horizon unless you explicitly truncate the graph. Use measured targets and a task-appropriate objective for biological or downstream accuracy claims.
-
-## Validate an adaptation recipe
-
-Select the objective, optimizer, step budget, learning rate, and bank choices on development data, then evaluate once on an untouched final split. Mask Lite's first four causal padding outputs. If independent samples share persistent neuron identities, use `forward_batch` with shape `(batch, population, time, contacts)`.
-
-AxoBench supplies measured targets for two adaptation questions. The [population contexts](/axobench/population/) contain teacher responses to inputs recorded in connected AxoSim networks, split by network context; the technical report's population specialization adapts on training contexts, selects its schedule on held-out training contexts, and evaluates on the 20 validation contexts. For morphology adaptation, a [leave-one-morphology-out partition](/axobench/morphologies/#hold-out-a-morphology) keeps the adapted morphology out of the shared model's training data, so the morphology bank is tested on a cell the model has not seen.
-
-## Save and resume the adapted population
-
-Continue the eager example above and save both module and optimizer states:
+A window is given as the events that arrive in it, each a contact and a ms, and the forward pass returns the spike logits and voltages of every neuron over the window. Here every contact carries a 5 Hz spike train for 256 ms, and the efficacies learn to make each neuron fire at given target times:
 
 ```python
-from pathlib import Path
+events = int(len(target) * 5 * steps / 1000)                     # 1,280 events per neuron
+contact = torch.randint(0, len(target), (events,), device="cuda", generator=generator)
+step = torch.randint(0, steps, (events,), device="cuda", generator=generator)
+goal = (torch.rand(neurons, steps, device="cuda", generator=generator) < 0.005).float()
 
-Path("runs").mkdir(exist_ok=True)
-torch.save(
-    {
-        "population": population.state_dict(),
-        "optimizer": optimizer.state_dict(),
-    },
-    "runs/adapted-population.pt",
-)
-
-# Reconstruct the same population and optimizer before a later session.
-payload = torch.load(
-    "runs/adapted-population.pt",
-    map_location="cpu",
-)
-population.load_state_dict(payload["population"], strict=True)
-optimizer.load_state_dict(payload["optimizer"])
+optimizer = torch.optim.Adam([adapt.log_efficacy], lr=1e-2)
+for update in range(100):
+    optimizer.zero_grad()
+    spike, voltage = adapt(contact, step, steps)                 # (neurons, steps) each, model units
+    loss = F.binary_cross_entropy_with_logits(spike, goal)
+    loss.backward()
+    optimizer.step()
+    if update in (0, 99):
+        print(f"update {update + 1}: loss {loss.item():.4f}")
 ```
 
-Reconstruct the same Lite configuration, morphology assignments, contact routes, and enabled groups before loading. Saving only the Lite neuron omits the population's banks; saving only the population omits optimizer moments and update counts. Include scheduler, random, and data-order states when your continuation requires them. Load trusted PyTorch artifacts, and ensure restored optimizer tensors use the intended device before updating.
+```text
+update 1: loss 0.0610
+update 100: loss 0.0196
+```
 
-## Next steps
+The neurons are independent given their inputs, so a population that does not fit in memory is processed in chunks of neurons, each with its own `ContactAdaptation`, whose gradients accumulate before one optimizer step over all efficacies.
 
-Capture the verified eager update with [CUDA Graphs](/cuda-graphs/) when shapes stay fixed. See [population interfaces](/api/interfaces/) and [adaptation API](/api/adaptation/) for exact signatures.
+One complete update (a 256 ms window, 1,000 contacts per neuron with 1,280 input events per neuron, a bfloat16 forward pass, the loss on the spike logits, backpropagation through time to every efficacy, gradient clipping and an Adam step) runs within the 256 ms that the window lasts, that is in real time, for up to about 58,000 neurons on an RTX 5090, processed in chunks of 8,192 neurons.
+
+## Capture the update in a CUDA graph
+
+When the shapes of an update stay fixed, as when the same window is replayed or every window holds the same number of events, `CudaGraphAdaptationStep` captures the forward pass, the loss, the backward pass and the optimizer step once and replays them. The captured module takes one tensor, so a small wrapper passes the events as a `(2, events)` tensor, and the optimizer must be capturable:
+
+```python
+from axosim import CudaGraphAdaptationStep
+
+class Window(torch.nn.Module):
+    def __init__(self, adapt, steps):
+        super().__init__()
+        self.adapt, self.steps = adapt, steps
+
+    def forward(self, events):                                   # (2, events): contact and ms
+        return self.adapt(events[0], events[1], self.steps)[0]
+
+del spike, voltage, loss                                         # no autograd graph may outlive the capture
+optimizer = torch.optim.Adam([adapt.log_efficacy], lr=1e-2, capturable=True)
+update = CudaGraphAdaptationStep.capture(Window(adapt, steps), optimizer, torch.stack([contact, step]),
+                                         goal, F.binary_cross_entropy_with_logits)
+for _ in range(100):
+    loss = update(torch.stack([contact, step]), goal)
+```
+
+`capture` runs three warm-up updates on a side stream, captures one more and then restores the efficacies and the optimizer state, so the captured step starts from where the eager updates left off. A `gradient_transform`, such as a call to `torch.nn.utils.clip_grad_norm_`, runs between the backward pass and the optimizer step. A call with inputs of another shape or dtype raises `ValueError`.
+
+## Common errors
+
+<p class="error-callout"><code>AssertionError: the model runs in training mode (cuDNN backward needs it), so without dropout</code></p>
+
+`ContactAdaptation` needs a model with `dropout=0`, as both released models have.
+
+<p class="error-callout"><code>RuntimeError: During CUDA graph capture, autograd node 'torch::autograd::AccumulateGrad' has a stale reference to the default stream</code></p>
+
+A loss or output of an earlier eager update still holds its autograd graph. Delete it before `capture`.

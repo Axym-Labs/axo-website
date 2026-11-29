@@ -76,7 +76,7 @@ specimen_479770916:split:val:00671:0000:seed143761753
 
 ## Use the splits
 
-Train on `train`, choose the recipe and spike threshold on `val`, and evaluate once on `test`. The AxoSim [training guide](/training/) uses these directories directly. The [AxoBench evaluator](/axobench/benchmarking/) reads `<root>/val`; [score stored predictions](/axobench/benchmarking/#score-stored-predictions) to evaluate the `test` split under the same protocol.
+Train on `train`, choose the recipe and spike threshold on `val`, and evaluate once on `test`. The [AxoBench evaluator](/axobench/benchmarking/) reads `<root>/val`; [score stored predictions](/axobench/benchmarking/#score-stored-predictions) to evaluate the `test` split under the same protocol.
 
 The AxoBench README states that the released datasets are licensed CC BY-NC 4.0: every trace is simulated on Allen Cell Types Database reconstructions, whose terms permit derived works for noncommercial purposes only.
 

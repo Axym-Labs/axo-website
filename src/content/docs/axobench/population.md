@@ -75,4 +75,4 @@ In the technical report, training on all 50,000 traces improved held-out Voltage
 
 ## Next steps
 
-Fine-tune a trained neuron model on these traces as part of [inference-time adaptation](/adaptation/), then simulate it in a [connected population](/connected-populations/).
+[Simulate a population](/populations/) with AxoSim, or [benchmark a model](/axobench/benchmarking/) on these contexts.

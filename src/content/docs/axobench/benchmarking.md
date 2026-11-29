@@ -38,7 +38,7 @@ def predict(inputs: np.ndarray, *, morphology_ids) -> np.ndarray:
 predict.supports_morphology_ids = True
 ```
 
-Without the attribute, the evaluator calls `predict(inputs)`. AxoSim checkpoints become prediction functions through `make_checkpoint_predictor`, which handles device placement, dtype, and the morphology vocabulary; see the [AxoSim prediction adapter](/api/axobench/).
+Without the attribute, the evaluator calls `predict(inputs)`. 
 
 ## Evaluate a model
 
@@ -79,7 +79,7 @@ Trace-level variation differs between morphologies, so confirmation runs can rai
 
 The evaluator orders the selected traces round-robin by morphology and splits them in that order. The first quarter, here 30 traces, is the calibration block; the remaining 90 are scored. On the calibration block it sets the spike threshold to the score of the k-th highest timestep after `ignore_start`, where k is the number of teacher spike timesteps in the same block. Every metric is then computed on the scored traces only, with that fixed threshold. The action-potential windows of the subthreshold RMSE are computed from the teacher traces of the whole block, so they are identical for every model scored on it.
 
-`EvaluationConfig.default_spike_threshold` does not set the threshold. It enters only the `default_threshold_count` diagnostic, which checks how many spikes an uncalibrated threshold would produce. `axosim-evaluate-model` sets it to 0, a logit of zero.
+`EvaluationConfig.default_spike_threshold` does not set the threshold. It enters only the `default_threshold_count` diagnostic, which checks how many spikes an uncalibrated threshold would produce.
 
 For model selection followed by an untouched confirmation, evaluate the selection block with `validation_sample_start=0` and the confirmation block with `validation_sample_start=120`, using the same `max_samples`. In multiple-morphology mode the start indexes the balanced order, so both blocks remain balanced. The start is recorded in the report and in cache protocols, so paired comparisons cannot mix blocks.
 
@@ -196,7 +196,7 @@ A metric is `improved` or `regressed` when the interval excludes zero in the pre
 
 ## Use the command line
 
-The `axobench` command converts and inspects data and writes [diagnostic rows](/axobench/diagnostics/); it does not load models. For AxoSim checkpoints, `axosim-evaluate-model` wraps `evaluate_model`, `create_model_evaluation_cache`, and `evaluate_model_against_cache`; [evaluate models](/evaluation/) shows the commands. For other frameworks, call the Python functions above with your prediction function.
+The `axobench` command converts and inspects data and writes [diagnostic rows](/axobench/diagnostics/); it does not load models. For other frameworks, call the Python functions above with your prediction function.
 
 ## Report a result
 

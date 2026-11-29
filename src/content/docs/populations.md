@@ -1,129 +1,148 @@
 ---
-title: Fit supplied population histories
-description: Fit independently supplied Lite contact histories with shared weights and persistent adaptation banks.
-section: Simulation
+title: Simulate a population
+description: Run up to a million connected small-model neurons in real time with procedural contacts, in-kernel drive and homeostatic thresholds.
+section: Guides
 order: 40
 ---
 
-## Choose supplied histories or connected simulation
+`Population` runs the small model for every neuron of a population on one GPU. One Triton kernel advances all neurons for a block of 1, 2 or 4 ms with their state in registers, and a second kernel routes the spikes of the block: each contact adds the site row of its target's cell into the target's input for the ms at which it arrives. Contacts are procedural, so they cost no memory, and a step needs no host synchronization, so a simulation runs as replays of a captured CUDA graph.
 
-Use this module to fit externally supplied histories with full temporal gradients. Its neuron identities and adaptation parameters persist, but each sequence call starts temporal state afresh and does not route emitted events between neurons. To construct a connected graph with a continuing clock, delay queue and selected streamed observations, start with [simulate a connected population](/connected-populations/).
+## Build a population
 
-For complete native-channel histories evaluated by a Mamba model, use [supplied-history scan](/history-scan/). That interface shares weights across neuron rows and reports its actual temporal backend. The Lite interface on this page instead accepts individual contact histories and supplies persistent synaptic and behavior adaptation banks.
-
-## Construct a Lite population
-
-`AxoSimPopulation` wraps one Lite neuron with persistent morphology assignments, incoming contact routes, and adaptation banks. Download [population_example.py](/examples/population_example.py), or save the following code under that name, so later examples can import `build_population`:
+The neurons sit on a periodic square sheet, so their number must be a square. Each neuron has a cell (its model index), a role as a source and an initial spike threshold:
 
 ```python
 import torch
-from axosim import AxoSimLite, AxoSimPopulation
-from axosim.support_surrogate import SupportP4Config
+from axosim import Population, load_pretrained
 
-def build_population(device="cpu"):
-    config = SupportP4Config(
-        input_dim=6,
-        route_feature_dim=3,
-        token_dim=4,
-        state_dim=3,
-        morphology_ids=("m0", "m1"),
-    )
-    route_features = torch.randn(2, 6, 3)
-    neuron = AxoSimLite(config, route_features)
-    population = AxoSimPopulation(
-        neuron,
-        morphology_indices=torch.tensor([0, 0, 1]),
-        contact_branch_indices=torch.tensor([
-            [0, 1, 2, 3],
-            [0, 1, 2, 3],
-            [2, 3, 4, 5],
-        ]),
-    )
-    return population.to(device)
-
-if __name__ == "__main__":
-    population = build_population()
-    contacts = torch.randn(3, 12, 4)
-    prediction = population(contacts)
-    assert prediction.shape == (3, 12, 2)
-    print(prediction.shape)
+model, saved = load_pretrained("small", device="cuda")
+n = 256 * 256                                                    # a 256 x 256 sheet
+generator = torch.Generator(device="cuda").manual_seed(0)
+cells = torch.tensor([saved["cell_index"][name] for name in saved["cells"]], device="cuda")
+cell = cells[torch.randint(0, len(cells), (n,), device="cuda", generator=generator)]
+inhibitory = torch.rand(n, device="cuda", generator=generator) < 0.2
+population = Population(model, cell, threshold=torch.full((n,), -1.5), inhibitory=inhibitory,
+                        in_degree=1000, target_rate=4.0, homeostasis=0.002, block=4)
+print(population.k_exc, population.k_inh, population.capacity)
 ```
 
 ```text
-torch.Size([3, 12, 2])
+701 2192 2048
 ```
 
-Run the downloaded file from your working directory:
+The population copies the model's weights at construction, so the model can be used elsewhere afterwards.
 
-```bash
-python population_example.py
-```
+## How contacts are drawn
 
-This small randomly initialized model verifies the interface. For scientific use, initialize the shared Lite model from trained weights and supply route features appropriate to the declared morphologies. Constructing this PyTorch module does not invoke the fused AxoRuntime execution path used in the large connected benchmarks.
+Every spike of a source reaches `k_exc` targets for an excitatory source and `k_inh` for an inhibitory one. The two out-degrees follow from `in_degree`, the mean number of contacts a neuron receives, and `inhibitory_contacts`, the share of those contacts that come from inhibitory neurons; the default of 0.44 is the share of inhibitory events in AxoBench's inputs, so with 20% inhibitory neurons an inhibitory neuron makes about three times as many contacts as an excitatory one.
 
-## Shapes and persistent identities
+Contact `j` of source `s` is computed from a hash of `(s, j, seed)` whenever `s` fires, so it is the same contact at every spike. Its target lies at a Gaussian offset from the source with standard deviation `sigma` grid spacings (20 by default), wrapped around the sheet, and its site is drawn uniformly from the 639 sites; the event arrives on the site's excitatory or inhibitory channel by the source's role. Its delay grows with distance: `block` ms plus `delay_per_cell` ms per grid spacing plus a uniform jitter of up to 2 ms, rounded down and capped at `max_delay` (31 ms by default). Every delay is therefore at least one block, which is what lets the neuron kernel advance a whole block without routing in between.
 
-Let `N` be the persistent neuron count, `T` the horizon, `K` the incoming contacts per neuron, `M` the morphology count, `C` the Lite input width, and `R` the route-feature width.
+## Drive the population
 
-| Value | Shape | Meaning |
-| --- | --- | --- |
-| `route_features` | `(M, C, R)` | Fixed morphology-conditioned input route features |
-| `morphology_indices` | `(N,)` | Morphology-class index for each neuron |
-| `contact_branch_indices` | `(N, K)` | Lite input-channel index for each incoming contact |
-| `contact_inputs` | `(N, T, K)` | Signed native contact histories |
-| `prediction` | `(N, T, 2)` | Spike logits and somatic-voltage coordinates |
-
-Each contact has an independently mutable positive efficacy, `exp(synaptic_log_efficacy[n, k])`. The signed event carries excitation or inhibition; the efficacy scales its magnitude while retaining its sign. Morphology indices, contact routes, and adapter values persist in the module.
-
-## Causal padding and sequence boundaries
-
-Lite predicts each four-step block from preceding inputs. The first four output positions are causal padding, so mask them in losses and metrics. Each forward call initializes temporal hidden state for the supplied sequence; hidden state does not continue automatically into the next call.
-
-Contact count affects memory and execution cost. Include `N`, `T`, and `K` when reporting a population measurement. The [population interface reference](/api/interfaces/) provides complete signatures and checks.
-
-## Change one contact without changing its role
-
-A positive efficacy scales a contact's signed amplitude. Doubling one contact therefore preserves excitation or inhibition and leaves other contacts' parameters unchanged:
+External input enters in one of two ways. `set_drive` generates it inside the neuron kernel: for each cell it takes the mean and a Cholesky factor of the covariance of the site-row input per ms, and every neuron draws a Gaussian sample from them every ms. For Poisson events at `rates` per channel and ms, the mean is the rate-weighted sum of the cell's signed site rows and the covariance the rate-weighted sum of their outer products:
 
 ```python
-import torch
-from population_example import build_population
-
-population = build_population()
-with torch.no_grad():
-    population.synaptic_log_efficacy[0, 1] = torch.log(torch.tensor(2.0))
-
-efficacies = population.synaptic_efficacies()
-print(efficacies[0].tolist())
+rates = torch.full((1278,), 0.01, device="cuda")                 # events per ms on every channel
+rows = population.table                                          # (cells, 1278, 16) signed site rows
+mean = torch.einsum("c,kcr->kr", rates, rows)
+covariance = torch.einsum("c,kcr,kcs->krs", rates, rows, rows) + 1e-6 * torch.eye(16, device="cuda")
+population.set_drive(mean, torch.linalg.cholesky(covariance))
 ```
 
-```text
-[1.0, 2.0, 1.0, 1.0]
-```
+The [reference network](/network/#drive-it-with-axobench-statistics) shows how to read the mean channel rates of AxoBench's training inputs, about 14 events per ms over all channels, with `channel_rates`. Alternatively, `step(extra)` adds a precomputed input of shape `(block, neurons, 16)`, the sum of the signed site rows of each neuron's external events in each ms of the block, which suits recorded or structured input.
 
-The stored value is a log efficacy, so assign `log(2)` rather than `2` when requesting a multiplier of two. In an adaptation study, optimize these values from data rather than setting them manually.
+## Set thresholds and homeostasis
 
-## Batch independent examples through shared neurons
-
-Independent examples can share one population's neuron identities and adaptation banks:
+A neuron fires when its spike logit crosses its threshold from below, at most once per crossing and not within two ms of its previous spike. The thresholds are in logit units. A threshold that reproduces a cell's firing on AxoBench input is the one the [evaluation](/evaluation/) fits, at which the predicted spike count on validation traces equals the true count; for the small model and the first three training cells (the NeuronIO cell, `specimen_471129934` and `specimen_485574832`) they are -2.10, -1.50 and -1.35:
 
 ```python
-import torch
-from population_example import build_population
+import numpy as np
+from pathlib import Path
+from axobench.metrics import event_count_matched_threshold
+from axosim.neuron.data import Traces
+from axosim.neuron.evaluate import IGNORED_STEPS, predict
 
-population = build_population()
-examples = torch.randn(2, 3, 12, 4)
-prediction = population.forward_batch(examples)
-assert prediction.shape == (2, 3, 12, 2)
-print(prediction.shape)
+val = Traces(Path("packed/val"), ["specimen_485574832"])
+rows = np.arange(50)
+scores, _ = predict(model, val, rows, saved["cell_index"]["specimen_485574832"], "cuda")
+spikes = int(val.batch(rows).spikes[:, IGNORED_STEPS:].sum())
+print(round(event_count_matched_threshold(scores[:, IGNORED_STEPS:], spikes), 2))
 ```
 
 ```text
-torch.Size([2, 3, 12, 2])
+-1.35
 ```
 
-Use the batch axis when several input trials should update the same neurons. Each trial starts its own temporal state, while its gradients contribute to the shared persistent adaptation banks. `forward_tokens` and `forward_token_batch` expose pre-encoded four-step tokens when your input encoder already satisfies the Lite token contract.
+With `homeostasis` above zero, every neuron keeps an exponential estimate of its rate with time constant `rate_tau` and moves its threshold each ms by `homeostasis` times the difference between that estimate and `target_rate`, which pulls the rate of every neuron towards the target. With `homeostasis=0` the thresholds stay fixed.
 
-## Next steps
+## Read spikes and voltages
 
-Submit [sparse contact events](/sparse-events/) to avoid dense contact histories, or enable the adaptation banks in [inference-time adaptation](/adaptation/).
+After a step, `fired[:count]` lists the spikes of the block as `4 * neuron + ms`, where `ms` is the position within the block, for any block size. `spike` and `voltage` hold the spikes and voltages of the block's last ms, and `voltage_mv()` returns the voltage in mV. Reading `count` on the host synchronizes, so a simulation that runs ahead of the host accumulates on the GPU instead; this records every neuron's spike count:
+
+```python
+counts = torch.zeros(n, device="cuda")
+slots = torch.arange(population.capacity, device="cuda")
+
+def advance():
+    population.step()                                            # block ms, no host synchronization
+    counts.index_add_(0, population.fired.long() // 4, (slots < population.count).float())
+```
+
+`fired` stores at most `capacity = max(1024, neurons // 32)` spikes per block. `count` may exceed it, and spikes beyond the capacity are neither stored nor routed, so keep the mean rate below `capacity / (neurons * block)` spikes per neuron and ms, which is 7.8 Hz for 4 ms blocks and at least 32,768 neurons.
+
+## Capture a CUDA graph
+
+The step launches two kernels with fixed shapes, so a sequence of steps can be captured once and replayed. Warm up on a side stream first, which compiles the kernels:
+
+```python
+stream = torch.cuda.Stream()
+stream.wait_stream(torch.cuda.current_stream())
+with torch.cuda.stream(stream):
+    for _ in range(3):
+        advance()
+torch.cuda.current_stream().wait_stream(stream)
+
+graph = torch.cuda.CUDAGraph()
+with torch.cuda.graph(graph):
+    for _ in range(25):                                          # 100 ms per replay
+        advance()
+
+for second in range(1, 6):
+    counts.zero_()
+    for _ in range(10):                                          # one second
+        graph.replay()
+    print(f"second {second}: {counts.mean().item():.2f} Hz, mean threshold {population.threshold.mean().item():.2f}")
+```
+
+```text
+second 1: 0.06 Hz, mean threshold -6.07
+second 2: 3.97 Hz, mean threshold -7.42
+second 3: 1.15 Hz, mean threshold -3.93
+second 4: 3.07 Hz, mean threshold -7.26
+second 5: 4.53 Hz, mean threshold -6.72
+```
+
+The rate approaches the 4 Hz target within a few seconds, with a slow oscillation, while homeostasis lowers the thresholds far below the calibrated values: this homogeneous drive is weaker than AxoBench's modulated inputs. The numbers vary slightly from run to run, because the router adds contact rows with atomic operations in no fixed order.
+
+`population.reset()` clears the neuron states, pending contact events and clock and sets the rate estimates back to the target rate, while the current thresholds and the drive stay.
+
+## Throughput
+
+| Neurons | Contacts per neuron | ms per simulated ms | Speed |
+| ---: | ---: | ---: | --- |
+| 99,856 | 2,500 | 0.17 | 5.8× faster than real time |
+| 524,176 | 2,500 | 0.90 | real time |
+| 1,048,576 | 500 | 0.97 | real time |
+
+Measured on an RTX 5090 with the small model, 4 ms blocks and homeostatic thresholds, as replays of a captured graph. The drive was generated inside the neuron kernel, except in the last row, where PyTorch operations inside the captured graph generated it and passed it as `extra`.
+
+## Common errors
+
+<p class="error-callout"><code>AssertionError: neurons must be a square number</code></p>
+
+The sheet is square: use a population of `side * side` neurons.
+
+<p class="error-callout"><code>AssertionError</code> at <code>assert c.core == "gru" and c.layers == 1 and c.site_rank ...</code></p>
+
+The runtime executes the small model only; the medium model runs in the [reference network](/network/).

@@ -17,7 +17,7 @@ The two corpora are not interchangeable. Their teachers, input routing, and stor
 
 ## Convert raw simulations
 
-The raw NeuronIO release is distributed through Kaggle. `axosim-setup --install-kaggle --download-data` downloads its training and test archives to `data/raw/nmda-train` and `data/raw/nmda-test`, as described in [installation](/installation/#inspect-data-setup-before-running-it). Convert a directory of raw simulation files, which follow the upstream `*sim__*` naming:
+The raw NeuronIO release is distributed through Kaggle. Convert a directory of raw simulation files, which follow the upstream `*sim__*` naming:
 
 ```bash
 axobench convert-neuronio \
@@ -41,10 +41,6 @@ Without `soma_mv`, AxoBench reconstructs the teacher voltage from the clipped ta
 The evaluator treats the text before the first colon of a sample ID as the morphology. For converted NeuronIO this is the raw file stem, so `multiple_morphologies=True` balances over source files, the bootstrap stratifies by source file, and the morphology-disparity row compares files rather than cells.
 
 A model trained on NeuronIO learns a channel map in which every channel reaches a synapse. On AxoBench, a morphology-dependent subset of channels has no synapse ([channel coverage](/axobench/single-neuron/#channel-coverage)). Evaluate such a model on the target corpus before drawing conclusions about transfer.
-
-## Evaluate Branch-ELM checkpoints
-
-AxoSim's `make_official_elm_predictor` loads an upstream Branch-ELM checkpoint as an AxoBench prediction function on the same target coordinate; see the [prediction adapter reference](/api/axobench/). Score it with the evaluator like any other predictor.
 
 ## Next steps
 

@@ -2,15 +2,16 @@
 
 Documentation for AxoSim at **https://axo.axym.org**. The site uses Astro,
 static Markdown pages, Shiki highlighting, and Pagefind search. Self-hosted Inter
-and Axym purple match the Axym website. Dark mode is the default; explicit theme
-choices persist. Subtle hover transitions follow the reference documentation
-and respect reduced-motion preferences.
+and the Axym purple (#3F007D and its shades) match the Axym website. Dark mode is
+the default, on a near-black canvas; explicit theme choices persist. Subtle hover
+transitions follow the reference documentation and respect reduced-motion
+preferences.
 
-Start with installation and the illustrated model catalog, then follow
-simulation, training and adaptation, and evaluation and deployment. The AxoBench
-category documents the datasets, the benchmarking protocol, the core metrics,
-and the diagnostics. The two API categories, AxoSim and AxoBench, come last and
-have expandable groups.
+Start with the overview, installation and the model catalog, then the guides
+(neuron models, the population runtime, the reference network, contact
+adaptation, evaluation). The AxoBench categories document the datasets, the
+benchmarking protocol, the core metrics, and the diagnostics. The two API
+categories, AxoSim and AxoBench, come last and have expandable groups.
 
 ## Develop and verify
 
@@ -42,52 +43,37 @@ npm run test:refinement
 ```
 
 Browser verification stores screenshots in the sibling internal project by
-default. Set `AXO_ARTIFACTS` for another output directory, `AXO_TEST_URL` for
+default (`second-iteration-docs/artifacts`). Set `AXO_ARTIFACTS` for another output directory, `AXO_TEST_URL` for
 another server, and `CHROMIUM_PATH` to reuse a local Chromium installation.
 
 ## Maintain the documentation
 
-Edit lifecycle guides in `src/content/docs/`. Frontmatter specifies the page
-title, description, navigation category, and explicit order. The navigation,
+Edit the guides in `src/content/docs/`. Frontmatter specifies the page title,
+description, navigation category, and explicit order. The navigation,
 previous/next links, table of contents, and sitemap use this metadata. API
 references are deliberately the final categories. Their `apiGroup` field selects
 the one-level expandable subgroup. The first navigation block has no heading.
 
-API pages are generated from a pinned AxoSim revision. They cover every
-`axosim.__all__` export, the public functions/classes/methods in the guide
-modules, dataclass defaults, and every declared command-line option. The
-generator includes hand-maintained explanations of shape, state, and adaptation
-contracts. It parses source without importing PyTorch:
+The AxoSim API pages are generated from a pinned AxoSim revision. Signatures,
+defaults, constants, and command-line options come from AST parsing of
+`git show <revision>:<path>`, without importing PyTorch; the descriptions are
+written in the generator, which fails when a documented name does not exist at
+the revision or an existing parameter or option has no description:
 
 ```sh
-python scripts/generate-api.py --source ../AxoSim
+python scripts/generate-api.py --source ../AxoSim --revision <commit>
 ```
 
-The generator's `--help` lists its exact options.
-
-AxoBench API pages are generated the same way from a pinned AxoBench checkout.
-Signatures, defaults, and source lines come from AST parsing; the `axobench`
-CLI options come from its argparse parser. Every parameter and option needs a
-reviewed description in the generator, which fails on undocumented entries:
+AxoBench API pages are generated the same way from a pinned AxoBench checkout:
 
 ```sh
 python scripts/generate-axobench-api.py --source ../AxoBench
-``` The public
-`api-inventory.json` records symbol and CLI coverage. Inherited PyTorch methods
-use PyTorch's normal interface rather than duplicated framework documentation.
-
-To rebuild the downloadable report and export its TikZ comparison figure as
-transparent light/dark SVGs and PNGs, install Tectonic and Poppler, then run:
-
-```sh
-npm run sync:report
 ```
 
-The exporter validates every plotted coordinate against the frozen measurements
-and records the raw values in `public/report/central-figure-values.json`.
-`public/report/provenance.json` records evidence, font, source, and output hashes.
-Normal website builds use checked-in assets and need neither TeX nor private
-repositories.
+The overview's fidelity figure is inline SVG whose colours come from the theme's
+`--fig-*` variables; `python scripts/make-fidelity-figure.py` rewrites it from
+the values in the script. The guide examples were run against the pinned
+revision with the released checkpoints; rerun them after an API change.
 
 ## GitHub Pages and the custom domain
 
@@ -106,7 +92,7 @@ temporary workflow credentials. No copied personal-token secret is needed.
    **Axym-Labs.github.io**. Leave the apex and existing subdomains unchanged.
 4. Run the deployment workflow, wait for GitHub's domain check and certificate,
    and enable **Enforce HTTPS** when available.
-5. Verify the home page, a nested guide, `/api/`, search, fonts, and the report at
+5. Verify the home page, a nested guide, `/api/`, search, and fonts at
    **https://axo.axym.org**.
 
 The AxoSim and AxoBench source repositories currently require repository access.

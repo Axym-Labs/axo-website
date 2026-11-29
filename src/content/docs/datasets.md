@@ -1,8 +1,8 @@
 ---
 title: Choose a dataset
 description: Match the single-neuron, population, and intervention releases to training, selection, and evaluation questions.
-section: Get started
-order: 25
+section: AxoBench datasets
+order: 130
 ---
 
 AxoBench releases three datasets on Hugging Face. They share one input and target contract: native 1 ms samples, 1,278 signed event channels (639 excitatory, then 639 inhibitory), and a `(time, 2)` target of spike indicator and normalized somatic voltage. They differ in where the inputs come from and therefore in the question they answer.
@@ -81,10 +81,10 @@ The first command transfers 2.65 GB of validation shards and the second 5.86 GB 
 
 ## Preserve the conventions
 
-Single-neuron inputs use `(batch, time, input_channels)` and targets use `(batch, time, 2)`. AxoSim's population interface uses contact inputs shaped `(population, time, contacts)`, which are a different representation from the 1,278-channel dataset inputs. Preserve channel identity, event sign, sampling cadence, morphology identity, target coordinate conversion, and causal padding rules through preprocessing. The [data reference](/api/data/) documents AxoSim's sharded and windowed readers; the [conversion reference](/api/neuronio/) documents the voltage and spike conversion path.
+Single-neuron inputs use `(batch, time, input_channels)` and targets use `(batch, time, 2)`. Preserve channel identity, event sign, sampling cadence, morphology identity, target coordinate conversion, and causal padding rules through preprocessing.
 
 Population contexts, ordinary traces, and intervention pairs represent different input distributions. Report which release and split you use, and retain the manifest and shard hashes with derived results.
 
 ## Next steps
 
-Read the page for the selected dataset, then [benchmark a model](/axobench/benchmarking/). AxoSim users can continue with [training](/training/), [inference-time adaptation](/adaptation/), or [evaluation](/evaluation/).
+Read the page for the selected dataset, then [benchmark a model](/axobench/benchmarking/).

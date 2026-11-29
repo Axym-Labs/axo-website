@@ -67,7 +67,7 @@ The [evaluator](/axobench/benchmarking/) then predicts both inputs of each pair 
 - The first `ignore_start` steps (default 500) are excluded. No pairs are used for spike-threshold calibration.
 - The report contains [Response SERA](/axobench/metrics/#response-sera), pooled over conditions, and per condition the response skill against a zero-response prediction, the direction agreement on samples where the teacher changes by at least 0.5 mV, and the least-squares response gain. Three [attention rows](/axobench/diagnostics/#read-the-attention-panel) flag the worst condition for each quantity.
 
-Pass `--interventions event_dropout,inh_dropout` to `axosim-evaluate-model`, or `intervention_names=` in Python, to fix the selection and keep the condition names in the report.
+Pass `intervention_names=` in Python to fix the selection and keep the condition names in the report.
 
 ## Inspect the teacher response
 
@@ -86,4 +86,4 @@ The command reads the first `--max-samples` pairs of the condition in file order
 
 ## Next steps
 
-AxoSim users can study how adapted contacts and behavior parameters respond to these edits after [inference-time adaptation](/adaptation/). The [Response SERA definition](/axobench/metrics/#response-sera) explains how pairs are weighted.
+The [Response SERA definition](/axobench/metrics/#response-sera) explains how pairs are weighted.

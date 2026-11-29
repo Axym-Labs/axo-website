@@ -3,7 +3,7 @@ const themeButtons = document.querySelectorAll<HTMLButtonElement>('.theme-toggle
 function updateThemeLabel() {
   const dark = root.dataset.theme === 'dark';
   themeButtons.forEach(button => button.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} mode`));
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111111' : '#ffffff');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a0a0a' : '#ffffff');
 }
 updateThemeLabel();
 themeButtons.forEach(button => button.addEventListener('click', () => {

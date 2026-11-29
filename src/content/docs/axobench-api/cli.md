@@ -12,7 +12,7 @@ order: 320
 axobench <command> --help
 ```
 
-The `axobench` command converts and inspects data and writes diagnostic rows; it does not load models. AxoSim checkpoints are evaluated with [`axosim-evaluate-model`](/api/axobench-cli/), and other models through the [Python evaluator](/axobench-api/evaluation/). Errors in file paths or values exit with status 2 and print the message.
+The `axobench` command converts and inspects data and writes diagnostic rows; it does not load models. AxoSim models are evaluated with [`axosim.neuron.evaluate`](/api/evaluate/), and other models through the [Python evaluator](/axobench-api/evaluation/). Errors in file paths or values exit with status 2 and print the message.
 
 ## make-demo-data
 

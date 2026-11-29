@@ -89,7 +89,7 @@ axobench error-anatomy \
   --formats svg,png
 ```
 
-The cache is the file written by [`write_model_evaluation_cache`](/axobench/benchmarking/#compare-with-a-baseline) or `axosim-evaluate-model --save-cache`, or any NPZ with a `prediction` array. The targets file holds `target` and optionally `raw_soma_mv` and `trace_ids`, in the cache's trace order; without `--targets` they are read from the cache file. The command fails unless the targets match the target hash and trace IDs recorded in the cache. `ignore_start` and the calibration fraction come from the cache's protocol, so the anatomy uses the evaluator's split; `--ignore-start` and `--calibration-fraction` override them. Save the targets of a block you scored yourself with `np.savez(path, target=target, raw_soma_mv=raw_soma_mv, trace_ids=np.array(trace_ids))`.
+The cache is the file written by [`write_model_evaluation_cache`](/axobench/benchmarking/#compare-with-a-baseline), or any NPZ with a `prediction` array. The targets file holds `target` and optionally `raw_soma_mv` and `trace_ids`, in the cache's trace order; without `--targets` they are read from the cache file. The command fails unless the targets match the target hash and trace IDs recorded in the cache. `ignore_start` and the calibration fraction come from the cache's protocol, so the anatomy uses the evaluator's split; `--ignore-start` and `--calibration-fraction` override them. Save the targets of a block you scored yourself with `np.savez(path, target=target, raw_soma_mv=raw_soma_mv, trace_ids=np.array(trace_ids))`.
 
 The command writes:
 

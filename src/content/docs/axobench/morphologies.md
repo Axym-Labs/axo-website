@@ -33,8 +33,6 @@ The text before the first colon of a sample ID identifies the morphology, and sh
 - `multiple_morphologies=True` interleaves the morphologies, so the default 120 traces contain 24 of each and the calibration block contains all five.
 - Paired bootstrap intervals resample traces within each morphology, and the subthreshold RMSE fixes its action-potential window per morphology.
 
-AxoSim models that condition on morphology need the same identity as an index into their declared morphology vocabulary. The [AxoSim prediction adapter](/api/axobench/) maps sample-ID prefixes to that index and rejects identities outside the vocabulary, so a held-out morphology must be declared before the model can be evaluated on it.
-
 ## Hold out a morphology
 
 No released split withholds a morphology: `train`, `val`, and `test` each contain all five. To test transfer, build a leave-one-morphology-out partition. The technical report uses five such comparisons: each source model is trained on the other four morphologies, and target adaptation and evaluation use separate traces of the omitted one.
@@ -61,4 +59,4 @@ The attention row `morphology_error_disparity` reports the worst morphology's vo
 
 ## Next steps
 
-Use a held-out partition with [inference-time adaptation](/adaptation/), or [benchmark](/axobench/benchmarking/) each morphology separately.
+Use a held-out partition, or [benchmark](/axobench/benchmarking/) each morphology separately.

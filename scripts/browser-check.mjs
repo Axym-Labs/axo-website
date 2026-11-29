@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 
 const base = process.env.AXO_TEST_URL || 'http://127.0.0.1:4321';
-const artifacts = resolve(process.env.AXO_ARTIFACTS || '../axo-website-internal/documentation-migration/artifacts');
+const artifacts = resolve(process.env.AXO_ARTIFACTS || '../axo-website-internal/second-iteration-docs/artifacts/browser');
 mkdirSync(artifacts,{recursive:true});
 const browser = await chromium.launch({
   headless:true,
@@ -19,11 +19,11 @@ try {
   await page.goto(base+'/',{waitUntil:'networkidle'});
   await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark','New visitors should see dark mode even with a light system preference');
-  assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 17, 17)');
+  assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(10, 10, 10)');
   assert.equal(await page.locator('h1').innerText(),'Overview');
   assert.equal(await page.locator('.nav-group a[aria-current="page"]').innerText(),'Overview');
   assert(await page.locator('.table-of-contents').isVisible());
-  assert((await page.locator('.overview-figure img:visible').evaluate(img=>img.naturalWidth))>0);
+  assert(await page.locator('.fidelity-figure svg').isVisible(),'The overview needs its fidelity figure');
   assert(/^['"]?Inter/.test(await page.locator('body').evaluate(el=>getComputedStyle(el).fontFamily)));
   assert(await page.evaluate(()=>[...document.fonts].some(font=>font.family.includes('Inter') && font.status==='loaded')),'The self-hosted Inter font must actually load');
   await page.screenshot({path:join(artifacts,'overview-desktop-dark.png'),fullPage:true});
@@ -50,29 +50,29 @@ try {
   await page.reload({waitUntil:'networkidle'});
   assert.equal(await page.locator('html').getAttribute('data-theme'),'light','Saved light choice should override a dark system preference');
   await page.screenshot({path:join(artifacts,'overview-desktop-light.png'),fullPage:true});
-  results.push('Overview: dark default, self-hosted Inter, persistent light override, central figure, active navigation, right contents rail.');
+  results.push('Overview: dark default, self-hosted Inter, persistent light override, fidelity figure, active navigation, right contents rail.');
 
   const noJsContext=await browser.newContext({javaScriptEnabled:false,colorScheme:'light'});
   const noJsPage=await noJsContext.newPage();
   await noJsPage.goto(base+'/',{waitUntil:'load'});
   assert.equal(await noJsPage.locator('html').getAttribute('data-theme'),'dark','Dark default should also work without JavaScript');
-  assert.equal(await noJsPage.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 17, 17)');
+  assert.equal(await noJsPage.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(10, 10, 10)');
   await noJsContext.close();
 
-  await page.goto(base+'/inference/',{waitUntil:'networkidle'});
+  await page.goto(base+'/neurons/',{waitUntil:'networkidle'});
   const colors = await page.locator('.prose pre').first().evaluate(pre=>[...new Set([...pre.querySelectorAll('span[style]')].map(span=>getComputedStyle(span).color))]);
   assert(colors.length>=4,`Only ${colors.length} syntax colors`);
   const original = await page.locator('.prose pre code').first().textContent();
   await page.locator('.copy-button').first().click();
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),original);
-  await page.screenshot({path:join(artifacts,'inference-desktop-light.png'),fullPage:true});
+  await page.screenshot({path:join(artifacts,'neurons-desktop-light.png'),fullPage:true});
   await page.locator('.theme-toggle').click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   await page.waitForTimeout(200);
   const darkColors = await page.locator('.prose pre').first().evaluate(pre=>[...new Set([...pre.querySelectorAll('span[style]')].map(span=>getComputedStyle(span).color))]);
   assert(darkColors.length>=4);
   assert.notDeepEqual(colors,darkColors);
-  await page.screenshot({path:join(artifacts,'inference-desktop-dark.png'),fullPage:true});
+  await page.screenshot({path:join(artifacts,'neurons-desktop-dark.png'),fullPage:true});
   await page.reload({waitUntil:'networkidle'});
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   results.push(`Highlighting: ${colors.length} light/${darkColors.length} dark token colors; exact copy; persistent theme.`);

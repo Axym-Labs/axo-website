@@ -1,54 +1,75 @@
 ---
-title: Evaluate models
-description: Compute AxoBench core metrics and make paired comparisons on identical traces.
-section: Evaluation and deployment
-order: 90
+title: Evaluate on AxoBench
+description: Download and pack AxoBench v2, score a model with Mean F1, event error and subthreshold error, and test it out of distribution.
+section: Guides
+order: 70
 ---
 
-## Use the AxoBench metric protocol
+The evaluation scores a model on AxoBench v2 with AxoBench's metric set: Mean F1 for the spikes and the event error and subthreshold error for the voltage, per cell and as a mean over cells. It reads the data in a packed event format that `axosim.neuron.data` writes, and it needs AxoBench from its `main` branch ([installation](/installation/#add-axobench-for-evaluation)).
 
-AxoBench defines the metric protocol used to evaluate AxoSim checkpoints. Its core metrics, unchanged in version 0.2.1, are Voltage SERA, spike Mean F1 over 0–5 ms tolerances, the subthreshold voltage RMSE, and Response SERA; SERA is the IRon-default squared error-relevance area per teacher spike, in mV²/spike. Dynamics SERA and the [dataset-relative skill rows](/axobench/skill/) are secondary rows. [Core metrics](/axobench/metrics/) gives the definitions and [benchmarking](/axobench/benchmarking/) the protocol. AxoBench owns calibration, diagnostics, and paired comparisons, while AxoSim supplies the checkpoint loader and prediction adapter.
+## Prepare the data
 
-Install AxoBench in the same environment as AxoSim with the `bench` extra, `python -m pip install 'axosim[bench]'`, and upgrade it to 0.2.1 for the skill rows and the error anatomy, as described in [benchmarking](/axobench/benchmarking/#install-axobench). Provide an evaluation root with the single-neuron `val` split and, optionally, the paired interventions under `interventions/`, as assembled in [choose a dataset](/datasets/#assemble-an-evaluation-root), and a trusted checkpoint.
-
-## Evaluate and save a cache
+`axobench download-data` fetches AxoBench v2 from the Hugging Face Hub into `~/.cache/axobench/v2/<variant>`; by default it takes the validation split and all out-of-distribution pairs of the `minimal` variant. Scoring the test split needs the test split as well, and `pack` then rewrites the dataset into flat event arrays:
 
 ```bash
-axosim-evaluate-model runs/axosim-mamba.pt \
-  --dataset-root data/axobench \
-  --multiple-morphologies \
-  --device cuda \
-  --save-cache runs/axosim-mamba-axobench-cache.npz \
-  --output runs/axosim-mamba-axobench.json
+axobench download-data --splits val,test
+python -m axosim.neuron.data ~/.cache/axobench/v2/minimal packed --parts val,test,ood
 ```
 
-The evaluator prints a formatted report, writes the requested report, and saves a reusable prediction cache. The cache includes trace identities, target hash, metric protocol, and calibration boundary. The exact report fields come from your installed AxoBench version; retain that version or commit with the result. [Read the report](/axobench/benchmarking/#read-the-report) lists the metric rows, and [diagnostics](/axobench/diagnostics/#read-the-attention-panel) explains the 24 attention rows.
+The packed root holds `val/<cell>/`, `test/<cell>/` and `ood/<condition>/{baseline,intervention}/<cell>/`, each a set of flat arrays (the channel of every event in time order, the event count up to each ms, the somatic voltage and the spikes) that `Traces` memory-maps. The validation, test and out-of-distribution folders are the same in the `minimal` and `full` variants, so the scores of the two are comparable. `--parts` accepts `train` too, which [`channel_rates`](/network/#drive-it-with-axobench-statistics) reads.
 
-## Compare on the same traces
+## Score a model
 
-First evaluate the baseline with `--save-cache`, then provide its cache to the candidate:
+The command line takes a checkpoint file; the Hub CLI that comes with the `hub` extra resolves a released one:
 
 ```bash
-axosim-evaluate-model runs/candidate.pt \
-  --baseline-cache runs/baseline-axobench-cache.npz \
-  --dataset-root data/axobench \
-  --multiple-morphologies \
-  --device cuda \
-  --output runs/candidate-vs-baseline.json
+python -m axosim.neuron.evaluate "$(hf download Axym-Labs/AxoSim small.pt --quiet)" --data packed --split test
 ```
 
-A saved baseline cache fixes the reference predictions and avoids rerunning that model for every candidate. Pairing still requires matching target hashes and ordered trace identities, along with the same calibration and metric configuration. Matching only the dataset directory or sample count does not establish pairing. Alternatively, supply `--baseline-checkpoint` to construct the baseline predictions during the comparison.
+It prints a JSON object with the three metrics of every cell and their mean under `"mean"`. By default it scores the checkpoint's 12 training cells; `--cells` takes a comma-separated list instead, which also reaches the three held-out cells, and `--limit` caps the scored traces per cell. The same evaluation runs from Python:
 
-## Calibration and interventions
+```python
+from pathlib import Path
+from axosim import load_pretrained
+from axosim.neuron.evaluate import evaluate, format_row
 
-The evaluator defaults to 120 validation traces and 40 pairs per intervention condition, a 25% calibration fraction, a 500-step initial exclusion, and bootstrap comparisons with 250 replicates. `--multiple-morphologies` balances evaluation over available morphologies; `--morphology-id` chooses one morphology for the default single-morphology path, which otherwise uses the alphabetically first. Use `--interventions` to select names explicitly and preserve their identities in the report. [Calibration and scoring](/axobench/benchmarking/#calibration-and-scoring) describes how the threshold and scored traces are separated, and [paired interventions](/axobench/interventions/) describes the conditions.
+model, saved = load_pretrained("small", device="cuda")
+result = evaluate(model, Path("packed"), saved["cell_index"], saved["cells"], "cuda", split="test")
+print(format_row(result["mean"]))
+```
 
-`--save-cache` cannot be combined with a baseline comparison, and `--baseline-cache` and `--baseline-checkpoint` are mutually exclusive. See the [AxoBench CLI reference](/api/axobench-cli/) for all options and the [prediction adapter](/api/axobench/) for voltage and morphology handling.
+```text
+mean_f1 0.4758  event_error_mv 11.8722  subthreshold_error_mv 1.0754
+```
 
-## Measure inference throughput
+For every cell, the spike threshold is the one at which the predicted spike count on validation traces equals the true count, from all 250 validation traces when the test split is scored. With `split="val"` the first `calibration` validation traces (50) set the threshold and the remaining ones are scored.
 
-`axosim inference-benchmark` measures a matrix of batch sizes, horizons, and precision choices for a supplied checkpoint. Record warmup, repetition count, device, included operations, and the input contract. Single-model sequence timing and complete connected-population execution cover different work, so label throughput by what was actually timed.
+## The metrics
 
-## Next steps
+AxoBench leaves the first 500 ms of every 6,000 ms trace out of all metrics.
 
-Explain a saved cache with the [error anatomy](/axobench/error-anatomy/#run-from-the-command-line). Preserve the cache, report, checkpoint hash, and dataset manifest using [reproducibility](/reproducibility/).
+- **Mean F1** is the spike F1 at matching tolerances of 0, 1, 2, 3, 4 and 5 ms, averaged over the tolerances. A predicted spike is a peak of the spike logit at or above the cell's threshold, at most one per 2 ms.
+- **Event error** is the RMSE in mV between the predicted and the true voltage on the event steps of the true trace: steps within 5 ms of a spike, steps whose voltage lies at or beyond the 0.995 or the 0.005 quantile of the voltage away from spikes, and steps whose voltage changes from the previous ms by at least the 0.995 quantile of that change.
+- **Subthreshold error** is the RMSE on all other steps.
+
+The quantiles are fitted per cell on the true traces that are scored (on the unchanged test traces in the out-of-distribution tests), so the event steps do not depend on the prediction.
+
+## Test out of distribution
+
+The `ood` folders pair test inputs with changed versions of them, for 15 conditions: five interventions (dropout of all, of the excitatory and of the inhibitory events, silenced sites, and temporal jitter) at three doses each. `--split ood` scores the changed inputs of every condition and reports each condition's metrics, averaged over the cells:
+
+```bash
+python -m axosim.neuron.evaluate "$(hf download Axym-Labs/AxoSim small.pt --quiet)" --data packed --split ood
+```
+
+The spike threshold of a cell comes from its validation traces and the event thresholds from its unchanged test traces, as AxoBench prescribes. A metric that is undefined for a cell under a condition, because the changed input leaves it without spikes or event steps, is left out of that condition's mean.
+
+## Common errors
+
+<p class="error-callout"><code>ImportError: cannot import name 'metric_set' from 'axobench.metrics'</code></p>
+
+The installed AxoBench predates the metric set. Install it from the `main` branch ([installation](/installation/#add-axobench-for-evaluation)).
+
+<p class="error-callout"><code>FileNotFoundError: [Errno 2] No such file or directory: '.../ood'</code></p>
+
+`pack` packs the `ood` folder by default. Download the pairs, or leave `ood` out of `--parts`.
