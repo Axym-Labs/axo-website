@@ -13,7 +13,7 @@ Install the `hub` extra, or download the checkpoint by other means and use `load
 
 <p class="error-callout"><code>ValueError: unknown pretrained model 'large'; available: small, medium</code></p>
 
-`load_pretrained` knows the released models only; the high-fidelity model is not released yet.
+`load_pretrained` knows the released models only; the large model is not released yet.
 
 <p class="error-callout"><code>_pickle.UnpicklingError: Weights only load failed</code></p>
 

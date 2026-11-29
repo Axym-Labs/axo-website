@@ -64,7 +64,7 @@ AxoSim provides learned surrogates of biological neurons, trained on [AxoBench](
 
 ## Models
 
-The **small** model (34,466 parameters) is the one the population runtime executes; the **medium** model (525,058 parameters) is the more accurate single neuron. Both exceed the AxoBench baselines on all three metrics; they saw AxoBench's 8,000 training traces per cell and 16,000 more per Allen cell, simulated with the same cell models and input statistics, while the baselines were trained on the 2,000 traces per cell of the minimal variant, with the clipped voltage as target. A high-fidelity model follows. [Choose a model](/models/) compares them, and [run a neuron model](/neurons/) shows the input format, the outputs and the step-by-step execution.
+The **small** model (34,466 parameters) is the one the population runtime executes; the **medium** model (525,058 parameters) is the more accurate single neuron. Both exceed the AxoBench baselines on all three metrics; they saw AxoBench's 8,000 training traces per cell and 16,000 more per Allen cell, simulated with the same cell models and input statistics, while the baselines were trained on the 2,000 traces per cell of the minimal variant, with the clipped voltage as target. A large model follows. [Choose a model](/models/) compares them, and [run a neuron model](/neurons/) shows the input format, the outputs and the step-by-step execution.
 
 ## Populations
 

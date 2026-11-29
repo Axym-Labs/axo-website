@@ -5,7 +5,7 @@ section: Get started
 order: 20
 ---
 
-AxoSim releases two models, both trained jointly on the 12 training cells of AxoBench v2. Choose **small** to simulate connected populations, since it is the model that the fused population runtime executes, and **medium** when the fidelity of single neurons matters most. A high-fidelity model follows.
+AxoSim releases two models, both trained jointly on the 12 training cells of AxoBench v2. Choose **small** to simulate connected populations, since it is the model that the fused population runtime executes, and **medium** when the fidelity of single neurons matters most. A large model follows.
 
 ## Model catalog
 
@@ -33,8 +33,8 @@ AxoSim releases two models, both trained jointly on the 12 training cells of Axo
     </dl>
   </section>
   <section class="model-card">
-    <span class="model-art fidelity" aria-hidden="true"><span>High fidelity</span></span>
-    <h3>AxoSim high fidelity</h3>
+    <span class="model-art fidelity" aria-hidden="true"><span>Large</span></span>
+    <h3>AxoSim large</h3>
     <p>A larger model for the most accurate single-neuron predictions, trained with more simulated data. Coming.</p>
     <dl>
       <div><dt>Load</dt><dd>Coming</dd></div>
