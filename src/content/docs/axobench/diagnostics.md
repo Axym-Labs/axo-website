@@ -56,10 +56,11 @@ A fidelity metric should worsen steadily as a known defect grows. `axobench.benc
 | `post_spike` | Fraction by which the 50 steps after each action potential are replaced by a straight line | 0, 0.25, 0.5, 0.75, 1 |
 
 ```python
+from pathlib import Path
 from axobench.data import ShardedNeuronIODataset
 from axobench.benchmark.defect_injection import defect_dose_rows
 
-val = ShardedNeuronIODataset("data/axobench/val", cache_shards=1)
+val = ShardedNeuronIODataset(Path("~/.cache/axobench/v2/minimal/val").expanduser(), cache_shards=1)
 indices = range(16)
 _, targets = val.get_batch(indices)
 soma_mv = val.get_optional_array_batch("soma_mv", indices)
@@ -83,16 +84,16 @@ Teacher QC rows describe the dataset before any model is involved:
 
 ```bash
 axobench benchmark-rows --mode teacher-qc \
-  --dataset-root data/axobench \
+  --dataset-root ~/.cache/axobench/v2/minimal \
   --max-samples 128 \
-  --morphology-id specimen_479770916 \
+  --morphology-id specimen_485574832 \
   --output rows/teacher-qc.jsonl \
   --summary-output rows/teacher-qc.md
 ```
 
-The rows report the teacher voltage distribution, spike counts and rates, the input event fraction, and the distortion that clipping at −55 mV introduces, overall and near spikes. The command reads the first `--max-samples` traces of `val` in manifest order; `--morphology-id` labels the rows. `--mode intervention` writes the corresponding teacher response rows for one [intervention condition](/axobench/interventions/#inspect-the-teacher-response).
+The rows report the teacher voltage distribution, spike counts and rates, the input event fraction, and the distortion that clipping at −55 mV introduces, overall and near spikes. The command reads the first `--max-samples` traces of `val` in manifest order; `--morphology-id` labels the rows. `--mode intervention` writes the corresponding teacher response rows for one [out-of-distribution condition](/axobench/interventions/).
 
-`axobench benchmark-v1` runs the whole teacher bundle: QC rows for `val`, routing rows for the five [morphologies](/axobench/morphologies/), intervention rows for every condition and morphology, and morphology-contrast rows across morphologies. It writes JSONL rows, Markdown summaries, and a `manifest.json` to `--output-dir`. `--suite` selects `teacher-qc`, `paper-summary`, or `full`.
+`axobench benchmark-v1` runs the whole teacher bundle: QC rows for `val`, routing rows for every [neuron](/axobench/morphologies/), intervention rows for every out-of-distribution condition and neuron, and contrast rows across neurons. It writes JSONL rows, Markdown summaries, and a `manifest.json` to `--output-dir`. `--suite` selects `teacher-qc`, `paper-summary`, or `full`.
 
 ## Write model diagnostic rows
 
@@ -114,7 +115,7 @@ rows = evaluate_model_diagnostic_rows(
     context=DiagnosticContext(
         suites=("paper-summary",),
         model_id="candidate-17",
-        morphology_id="specimen_479770916",
+        morphology_id="specimen_485574832",
         calibrated_spike_threshold=0.0,
     ),
     trace_ids=val.get_sample_ids(indices),
@@ -129,7 +130,7 @@ Every row has the columns `diagnostic`, `suite`, `model_id`, `teacher_id`, `morp
 
 ## Break errors down
 
-The attention panel and the diagnostic rows flag where a model fails. The [error anatomy](/axobench/error-anatomy/), new in AxoBench 0.2.1, explains a model's core-metric errors on the evaluator's own scored traces: hits, misses, and false spikes with their timing errors; the spike-triggered voltage of teacher and model; subthreshold error by time since and until a teacher spike; and skill by firing rate, frequency band, and morphology. Run it on a saved evaluation cache with `axobench error-anatomy`.
+The attention panel and the diagnostic rows flag where a model fails. The [error anatomy](/axobench/error-anatomy/) explains the errors in the iterative evaluator's report on its own scored traces: hits, misses, and false spikes with their timing errors; the spike-triggered voltage of teacher and model; subthreshold error by time since and until a teacher spike; and skill by firing rate, frequency band, and morphology. Run it on a saved evaluation cache with `axobench error-anatomy`.
 
 ## Select diagnostic suites
 

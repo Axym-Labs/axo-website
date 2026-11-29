@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Learned surrogates of biological neurons, and a GPU runtime that runs them in connected populations of up to a million neurons in real time.
+description: Learned surrogates of biological neurons, and a GPU runtime that runs them in connected populations of more than half a million neurons in real time.
 section: Get started
 order: 0
 ---
@@ -68,13 +68,13 @@ The **small** model (34,466 parameters) is the one the population runtime execut
 
 ## Populations
 
-[`Population`](/populations/) advances every neuron of a population in one GPU kernel per block of 1, 2 or 4 ms and routes its spikes over procedural contacts whose delays grow with distance; homeostatic thresholds pull the firing rates towards a target, and the external drive is generated inside the kernel. On an RTX 5090 with the small model and 4 ms blocks:
+[`Population`](/populations/) advances every neuron of a population in one GPU kernel per block of 1, 2 or 4 ms and routes its spikes over procedural contacts whose delays grow with distance; homeostatic thresholds pull the firing rates towards a target, and the external drive enters as precomputed input or is generated inside the kernel. On an RTX 5090 with the small model and 4 ms blocks, in ms of computation per simulated ms:
 
-| Neurons | Contacts per neuron | ms per simulated ms |
-| ---: | ---: | ---: |
-| 99,856 | 2,500 | 0.17 (5.8× faster than real time) |
-| 524,176 | 2,500 | 0.90 |
-| 1,048,576 | 500 | 0.97 |
+| Neurons | Contacts per neuron | Drive as input | Drive in the kernel |
+| ---: | ---: | ---: | ---: |
+| 99,856 | 2,500 | 0.164 (6.1× faster than real time) | 0.179 |
+| 524,176 | 2,500 | 0.933 | 1.03 |
+| 1,048,576 | 500 | | 1.13 |
 
 The [reference network](/network/) runs any steppable model, including the medium one, on an explicit contact graph and records the input of every neuron.
 

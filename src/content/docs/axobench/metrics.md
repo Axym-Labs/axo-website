@@ -1,99 +1,52 @@
 ---
-title: Core metrics
-description: Definitions and rationale for Voltage SERA, spike F1, the subthreshold voltage RMSE, and Response SERA.
+title: Metric set
+description: Mean F1, the event error and the subthreshold error, how they are computed per neuron, and what each one captures.
 section: AxoBench metrics
 order: 140
 ---
 
-## Metric set
+AxoBench measures a surrogate with three metrics, each for one aspect of the error, computed per neuron on the traces of that neuron at 1 ms and then averaged over neurons. The first 500 ms of every trace are not evaluated.
 
-AxoBench 0.2.1 reports four core metrics, the same set as 0.2.0. Each isolates a different error, and no single one captures every biologically relevant difference between a model and its teacher.
+| Metric | Unit | Better | Captures |
+| --- | --- | --- | --- |
+| Mean F1 | | higher | spike timing and count |
+| Event error | mV | lower | the voltage near spikes and in rare states |
+| Subthreshold error | mV | lower | the voltage everywhere else |
 
-| Metric | Measures | Better |
-| --- | --- | --- |
-| [Voltage SERA](#voltage-sera) | Voltage error weighted toward extreme teacher voltages, dominated by action potentials | Lower, mV²/spike |
-| [Spike F1](#spike-f1) | Recovery of output spike times at 0–5 ms tolerance | Higher |
-| [Subthreshold voltage RMSE](#subthreshold-voltage-rmse) | Voltage offset, gain, and post-spike error outside action potentials | Lower, mV |
-| [Response SERA](#response-sera) | Error in the voltage change caused by an input intervention | Lower, mV²/spike |
+## Mean F1
 
-[Dynamics SERA](#dynamics-sera), the subthreshold skill, and the [dataset-relative SERA skill rows](/axobench/skill/) are secondary rows. All metrics are computed on the scored traces after the first `ignore_start` steps, as described in [benchmarking](/axobench/benchmarking/#calibration-and-scoring).
+Spike trains are measured as sets of event times. Predicted events are the local maxima of the spike score at or above a threshold, at most one per 2 ms, and they are matched one to one to the true spikes within a tolerance δ. Mean F1 averages the event F1(δ) over δ = 0, 1, 2, 3, 4 and 5 ms. The range brackets the 2 ms of the coincidence factor, and through the average a timing error lowers the metric gradually, whereas the F1 at a single tolerance counts every spike within it as correct and every spike beyond it as wrong.
 
-## Voltage coordinates
+The threshold is fitted per neuron on its validation traces, so that the model predicts as many events there as the neuron fired (`event_count_matched_threshold`), and never on the scored traces.
 
-A prediction's voltage channel `y` is converted to millivolts as `V̂ = 10 y − 67.7`. The teacher voltage `V` is the stored unclipped `soma_mv` when available; otherwise it is reconstructed from the target in the same way and is therefore clipped at −55 mV. The metrics below use the unclipped teacher unless stated.
+## Event error and subthreshold error
 
-## Voltage SERA
+The voltage is measured in two parts, as the literature on reduced models does, because the action potential and the subthreshold voltage differ in amplitude by more than an order of magnitude and the events occupy only a few percent of the steps. A step is an **event step** if it lies within 5 ms of a true spike, if its true voltage is in the top or the bottom 0.5% of the neuron's voltages, or if the absolute change of the true voltage from the previous step is in the top 0.5% of the changes. The percentiles are computed once per neuron, on its unchanged test traces outside the 5 ms windows (`voltage_event_thresholds`). The **event error** is the RMSE of the predicted against the true unclipped voltage on the event steps, and the **subthreshold error** the RMSE on all other steps.
 
-SERA is the squared error-relevance area of Ribeiro and Moniz (2020), computed with the default relevance function of their IRon package. It weights errors by how extreme the teacher value is, so the rare action potentials and deep hyperpolarizations are not averaged away by the subthreshold majority of samples.
+The event steps depend on the true output only, so they are the same for every model, and because their thresholds are fixed per neuron, the same voltage counts as an event in every test of that neuron, including the out-of-distribution tests. The percentile rules add the rare states that are not spikes, such as depolarizations that stop short of a spike and deep hyperpolarization. Every step counts in exactly one of the two errors, so with π the share of event steps they recombine to the RMSE of the whole trace, RMSE² = π · Event² + (1 − π) · Subthreshold².
 
-1. **Relevance.** From all scored teacher voltages pooled, compute the adjusted-boxplot fences of Hubert and Vandervieren (2008). With quartiles `Q1`, `Q3`, interquartile range `IQR`, and medcouple `mc`, the fences are `Q1 − 1.5 e^(−4 mc) IQR` and `Q3 + 1.5 e^(3 mc) IQR` for `mc ≥ 0`, mirrored for `mc < 0`. The relevance `φ` is 1 at and beyond either fence, 0 at the median, and follows the cubic `3t² − 2t³` between them.
-2. **Area.** For a threshold `t`, `SER(t)` is the sum of squared errors `(V̂ − V)²` over samples with `φ ≥ t`. SERA integrates `SER(t)` over `t` from 0 to 1 with the trapezoid rule on a grid of step 0.001. Equivalently, each sample's squared error is weighted by the area of the thresholds it passes, which reaches 1 at `φ = 1`.
-3. **Normalization.** The area is divided by the number of teacher spikes in the scored region, which makes values comparable across trace counts and lengths.
+## Read them together
 
-The relevance function depends on the scored teacher traces, so a paired comparison on one block holds it fixed. AxoBench reproduces IRon's default `phi.control` settings, extremes on both sides with coefficient 1.5, and computes the medcouple exactly. A block without teacher spikes has no defined value.
+A missing action potential raises only the event error, and a spurious one, which lies outside the windows of the true spikes, raises the subthreshold error. Spike timing is measured by Mean F1, not by the two voltage errors, which are pointwise and count a displaced action potential at both of its positions; the event error alone does not rank an output with action potentials against one without. On graded synthetic errors added to recorded traces, spurious spikes that triple the count lower Mean F1 to 0.50 and delays of 1, 2 and 3 ms to 0.83, 0.67 and 0.50; removing the action potential raises the event error to 10.2 mV and leaves the other two unchanged; a shift of the voltage by 1 mV reads as 1.00 mV in both voltage errors. For reference, a predictor that outputs the clipped target exactly has an event error of about 11.5 mV, and one that outputs the mean of each trace a subthreshold error of about 2.7 mV on NeuronIO's recordings.
 
-## Spike F1
+## Compute them
 
-Spike F1 compares predicted and teacher spike events with one-to-one matching.
-
-- **Predicted events** are local maxima of the spike score at or above the calibrated threshold. A step is a maximum if its score exceeds the previous step and is not below the next. Maxima are kept from the highest score down, and a kept event suppresses other maxima within 2 steps, so a run of high scores counts as one spike.
-- **Teacher events** are the steps marked in the target's spike channel.
-- **Matching.** Within each trace, events are paired in time order when they lie within the tolerance `τ` of each other; each event is matched at most once. True positives, false positives, and false negatives are summed over all scored traces, and `F1 = 2 TP / (2 TP + FP + FN)`.
-
-F1 is computed for `τ = 0, 1, 2, 3, 4, 5` ms. **Mean F1** is the arithmetic mean of these six values, so each tolerance has equal weight and the score is higher-is-better. The report also lists the exact (0 ms) and 5 ms values and the trapezoidal area over the tolerance interval, which is retained as a compatibility view.
-
-## Subthreshold voltage RMSE
-
-Voltage SERA is dominated by spike timing near action potentials, and F1 scores only event times. The subthreshold RMSE measures what both miss: voltage offset, gain, and errors after spikes such as afterhyperpolarization.
-
-- **Excluded windows.** Every step from 2 steps before to `L` steps after a teacher spike or a predicted spike event is excluded. Excluding the predicted events as well prevents spike-timing errors from being counted twice.
-- **Window end.** `L` is set per cell type, the sample-ID prefix. AxoBench averages the teacher waveform around isolated spikes, those without another teacher spike in the following 30 steps, and sets `L` to the first lag at which this mean waveform changes by less than 1 mV per 1 ms step. Repolarization and the fast afterhyperpolarization last until 4 to 9 ms after the spike depending on the cell, so a fixed end would score part of the spike waveform as subthreshold. With fewer than 20 isolated spikes, no flat lag, or no unclipped voltage, `L` is 4. The ends are computed from the teacher traces of the whole evaluated block and printed in the report.
-- **Value.** Both voltages are clipped at −55 mV. The RMSE pools squared errors over the retained steps of all scored traces. The **subthreshold skill** is `1 − RMSE / RMSE_null`, where the null prediction is each trace's mean clipped teacher voltage over its retained steps.
-
-## Response SERA
-
-Response SERA scores the [paired interventions](/axobench/interventions/). For each pair, the teacher response is `ΔV = V_intervention − V_baseline` and the predicted response is the same difference of the model's two predictions. The error is the predicted minus the teacher response.
-
-Relevance is fitted on the pooled teacher responses of a condition, so large teacher changes carry the weight. The relevance area of the response error is divided by the number of teacher spikes in the baseline and intervention traces. The core metric pools conditions as the summed area over the summed spike count. Per condition, the report adds the response skill, `1 − area / area_zero`, where `area_zero` scores a model that predicts no change with the same relevance; the fraction of samples with a teacher change of at least 0.5 mV whose predicted change has the same sign; and the least-squares gain of the predicted on the teacher response.
-
-## Dynamics SERA
-
-Dynamics SERA applies the Voltage SERA construction to the one-step voltage change, in mV/ms, with relevance fitted on the teacher's rate of change. It is reported per teacher spike in mV²/ms² and has been a secondary metric since AxoBench 0.2.0. Its skill against a constant voltage is the `dynamics_sera_skill` row.
-
-## Relation to the technical report
-
-<!-- TODO(v2 retraining): once the report's ordinary-AxoBench results use AxoBench 0.2 metrics, shorten this section. -->
-The AxoSim technical report uses these metrics for its central figure and its dataset-relative comparison: SERA per teacher spike with IRon-default relevance, the subthreshold voltage error, and spike Mean F1. Its ordinary-AxoBench results still use an earlier definition, SERA as a support-normalized integral over 101 relevance thresholds in mV², with Dynamics SERA in the core set; those values are not comparable with AxoBench 0.2's. Report the AxoBench version with every value.
-
-## Compute metrics on arrays
-
-`compute_core_metric_set` returns the metric set for arrays you have already aligned. It does not separate calibration and scoring traces: without `spike_threshold` it chooses the threshold on the same traces so that the predicted event count equals the teacher spike count. Pass a threshold calibrated elsewhere, or use [`evaluate_predictions`](/axobench/benchmarking/#score-stored-predictions) for the full protocol. Scoring the clipped target as a prediction shows the effect of the target coordinate:
+`metric_set` computes the three metrics for the traces of one neuron from arrays of shape `(traces, steps)`, voltages in mV:
 
 ```python
-from axobench.data import ShardedNeuronIODataset
-from axobench.metrics import compute_core_metric_set
+from axobench.metrics import event_count_matched_threshold, metric_set, voltage_event_thresholds
 
-val = ShardedNeuronIODataset("data/axobench/val", cache_shards=1)
-indices = range(8)
-_, targets = val.get_batch(indices)
-result = compute_core_metric_set(
-    targets,
-    targets,
-    raw_soma_mv=val.get_optional_array_batch("soma_mv", indices),
-    trace_ids=val.get_sample_ids(indices),
-    ignore_start=500,
-    spike_threshold=0.5,
-)
-print(f"{result['spike_mean_f1']:.3f} {result['subthreshold_rmse_mv']:.3f}",
-      result["voltage_sera_iron_per_spike_mv2"] > 0)
+# spike threshold: as many predicted events as true spikes on the validation traces
+threshold = event_count_matched_threshold(val_scores[:, 500:], int(val_spikes[:, 500:].sum()))
+# event thresholds: once per neuron, from its unchanged test traces
+event_thresholds = voltage_event_thresholds(test_mv[:, 500:], test_spikes[:, 500:])
+result = metric_set(scores, predicted_mv, test_spikes, test_mv,
+                    spike_threshold=threshold, event_thresholds=event_thresholds)
+print(result["mean_f1"], result["event_error_mv"], result["subthreshold_error_mv"])
 ```
 
-```text
-1.000 0.000 True
-```
+The result also holds `event_share`, the share of event steps, the event thresholds and the F1 curve per tolerance. Leave `event_thresholds` out only when the scored traces are the neuron's unchanged test traces. [Benchmark a model](/axobench/benchmarking/) shows the complete protocol over neurons and the out-of-distribution pairs, and the [metric-set reference](/axobench-api/metric-set/) lists every argument.
 
-The spike train and the clipped subthreshold voltage are exact, but Voltage SERA is positive because the target lacks the action-potential peaks that `soma_mv` contains.
+## Secondary metrics
 
-## Next steps
-
-Express SERA as [dataset-relative skill](/axobench/skill/), break errors down with the [error anatomy](/axobench/error-anatomy/), use [diagnostics](/axobench/diagnostics/) to test how these metrics respond to controlled defects, or see the [metric API](/axobench-api/metrics/) for every function and its arguments.
+The [iterative evaluator](/axobench/benchmarking/#iterate-on-validation-traces) of the package reports further quantities for model iteration: Voltage SERA (the squared error-relevance area of Ribeiro and Moniz, 2020, per teacher spike), a subthreshold RMSE outside the action-potential windows of teacher and predicted spikes, Response SERA on the out-of-distribution pairs, the SERA [skill rows](/axobench/skill/) and 24 [attention rows](/axobench/diagnostics/). Their definitions are in the [SERA metric reference](/axobench-api/metrics/). Results on the benchmark are reported with the three metrics above.

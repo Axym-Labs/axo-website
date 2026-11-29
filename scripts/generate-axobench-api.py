@@ -124,7 +124,7 @@ PAGES = [
     },
     {
         "slug": "data", "title": "Trace datasets", "group": "Data", "order": 306,
-        "overview": "ShardedNeuronIODataset reads a split directory of NPZ shards, or of NPY shards listed in a manifest, as used by every AxoBench release. Inputs are returned as float32 (batch, time, channels) and targets as float32 (batch, time, 2). See [single-neuron traces](/axobench/single-neuron/#download-and-load) for an example.",
+        "overview": "ShardedNeuronIODataset reads a split directory of NPZ shards, or of NPY shards listed in a manifest, as used by every AxoBench release. Inputs are returned as float32 (batch, time, channels) and targets as float32 (batch, time, 2). See [single-neuron traces](/axobench/single-neuron/#download) for an example.",
         "items": [
             ("data", "ShardedNeuronIODataset"),
             ("data", "NeuronIOSample"),
@@ -134,7 +134,7 @@ PAGES = [
     },
     {
         "slug": "layout", "title": "Dataset layout and schema", "group": "Data", "order": 307,
-        "overview": "V1DatasetLayout resolves the split and intervention directories of an evaluation root. The schema module records the v1 split names, intervention conditions, morphology registry, target views, and diagnostic suite catalog.",
+        "overview": "V1DatasetLayout resolves the split and out-of-distribution folders of a dataset root, for v2 roots as well. The schema module records the split names, the intervention conditions, the morphology registry of the first release (five morphologies), the target views and the diagnostic suite catalog.",
         "items": [
             ("benchmark.selectors", "V1DatasetLayout"),
             ("benchmark.selectors", "DatasetSelector"),
@@ -690,7 +690,7 @@ DOCS = {
     },
     # selectors
     "benchmark.selectors.V1DatasetLayout": {
-        "summary": "Resolver for the v1 layout: <root>/<split> for ordinary splits and <root>/interventions/<name> for conditions.",
+        "summary": "Resolver of a dataset root: <root>/<split> for the splits and <root>/ood/<name> for the out-of-distribution conditions (<root>/interventions/<name> in roots up to v2.0).",
         "params": {"root": "Dataset or evaluation root."},
         "methods": {
             "split": {"summary": "Selector for an ordinary split.", "params": {"name": "One of ORDINARY_SPLITS."}, "returns": [("selector", "DatasetSelector", "Split selector.")]},
@@ -1312,7 +1312,7 @@ def index_page(exports, documented, version, commit, repository):
     lines = front_matter("AxoBench API", "Public AxoBench functions, classes, constants, and command-line options.", 300)
     lines.extend([
         "## Package surface", "",
-        f"This reference covers AxoBench {version} at revision `{commit[:12]}`. Model evaluation, paired comparison, and diagnostics are exported lazily from `axobench.benchmark`; metrics, relevance, data readers, defect injection, and NeuronIO conversion are imported from their modules. The package needs NumPy and imports no model framework.", "",
+        f"This reference covers AxoBench {version} at revision `{commit[:12]}`. Model evaluation, paired comparison, and diagnostics are exported lazily from `axobench.benchmark`; the metric set, the SERA metrics, relevance, data readers, downloads, defect injection, and NeuronIO conversion are imported from their modules. The package depends on NumPy, Matplotlib, Requests and huggingface_hub and imports no model framework.", "",
         "```python",
         "from axobench.benchmark import evaluate_model, evaluate_model_against_cache",
         "from axobench.metrics import compute_core_metric_set",

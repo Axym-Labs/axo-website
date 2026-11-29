@@ -1,89 +1,62 @@
 ---
-title: Paired interventions
-description: Matched baseline and intervention traces that measure how a model's response changes with its input.
+title: Out-of-distribution pairs
+description: Test inputs simulated unchanged and after one of five changes at three strengths, for measuring how a surrogate holds up under changed input.
 section: AxoBench datasets
 order: 133
 ---
 
-## Contents
+## Conditions
 
-[`Axym-Labs/axobench-interventions`](https://huggingface.co/datasets/Axym-Labs/axobench-interventions) contains 12,500 pairs. Each pair simulates one input sample twice with the same teacher: once unchanged and once after a defined edit of its input events. The difference between the two teacher traces is the response that a model should reproduce. The release is separate from the single-neuron traces, so ordinary benchmark users do not download it.
+Each pair holds an unchanged test input, a changed version of it, and the response of the biophysical model to both. Five kinds of change alter the overall drive, the balance of excitation and inhibition, the timing of the input and the number of active inputs, each at three strengths:
 
-| Condition | Edit of the baseline input | Pairs | NPZ shards |
-| --- | --- | ---: | ---: |
-| `event_dropout` | Every nonzero event is removed independently with probability 0.35 | 2,500 | 40 |
-| `exc_dropout` | Excitatory (`+1`) events are removed with probability 0.35 | 2,500 | 40 |
-| `inh_dropout` | Inhibitory (`-1`) events are removed with probability 0.35 | 2,500 | 40 |
-| `temporal_jitter` | Every event moves by an integer shift drawn uniformly from −2 to +2 ms, clipped to the trace | 2,500 | 40 |
-| `site_silence` | Events on source sites 0–159, 25% of the 639 sites, are removed in both the excitatory and inhibitory halves | 2,500 | 40 |
-
-Each condition has 500 pairs per morphology for the five morphologies of the [single-neuron release](/axobench/single-neuron/), with 6,000 ms traces. The parameters are the v1 defaults of the AxoBench generator. Jittered events that land on the same channel and step merge into one event. Because some source sites have no synapse on a given morphology ([channel coverage](/axobench/single-neuron/#channel-coverage)), `site_silence` removes a different number of effective synapses on each morphology.
-
-## Shard format
-
-Each condition directory holds the NPZ shards, one JSON sidecar per shard, and a `manifest.json` with sample IDs and shard counts. `checksums.sha256` covers the complete release.
-
-| Array | Type and shape | Content |
+| Kind | Change of the input | Folders |
 | --- | --- | --- |
-| `baseline_inputs`, `intervention_inputs` | `int8[pair, 6000, 1278]` | Signed events before and after the edit |
-| `baseline_targets`, `intervention_targets` | `float32[pair, 6000, 2]` | Spike indicator and normalized somatic voltage |
-| `baseline_soma_mv`, `intervention_soma_mv` | `float32[pair, 6000]` | Unclipped somatic voltage in millivolts |
-| `changed_event_mask` | `bool[pair, 6000, 1278]` | Baseline events that the edit removed or moved |
-| `sample_ids` | `str[pair]` | `specimen_<id>:intervention:<condition>:<shard>:<index>:seed<seed>` |
+| `event_dropout` | every event is removed with the given probability | `event_dropout_p10`, `_p35`, `_p70` |
+| `exc_dropout` | excitatory events are removed with the given probability | `exc_dropout_p10`, `_p35`, `_p70` |
+| `inh_dropout` | inhibitory events are removed with the given probability | `inh_dropout_p10`, `_p35`, `_p70` |
+| `site_silence` | all events of the first 10, 25 or 50% of the 639 sites are removed, on both their channels | `site_silence_p10`, `_p25`, `_p50` |
+| `temporal_jitter` | every event moves by an integer shift drawn uniformly from -j to +j ms, for j of 1, 2 and 8 | `temporal_jitter_j1`, `_j2`, `_j8` |
+
+Every folder holds 600 pairs, 40 per neuron, so the fifteen folders hold 9,000 pairs. They are the folder `ood/` of both variants (called `interventions/` up to the tags `minimal-v2.0` and `full-v2.0`; AxoBench reads both names). Jittered events that land on the same channel and ms merge into one.
+
+## Shard schema
+
+Each `.npz` shard holds two pairs, with a JSON sidecar that records the condition and its strength (`intervention`, `intervention_dose`):
+
+| Array | Dtype and shape | Content |
+| --- | --- | --- |
+| `baseline_inputs`, `intervention_inputs` | `int8[pair, 6000, 1278]` | signed events before and after the change |
+| `baseline_targets`, `intervention_targets` | `float32[pair, 6000, 2]` | spike indicator and clipped voltage target |
+| `baseline_soma_mv`, `intervention_soma_mv` | `float32[pair, 6000]` | somatic voltage in mV, unclipped |
+| `baseline_soma_mv_hr`, `intervention_soma_mv_hr` | `float32[pair, 24000]` | somatic voltage in mV at 4 kHz |
+| `changed_event_mask` | `bool[pair, 6000, 1278]` | events of the unchanged input that the change removed or moved |
+| `sample_ids` | `str[pair]` | `<cell>:intervention:<kind>@<strength>:<shard>:<index>:seed<seed>` |
 
 ```python
 from pathlib import Path
 import numpy as np
 
-shard = sorted(Path("data/axobench/interventions/site_silence").glob("*.npz"))[0]
-with np.load(shard, allow_pickle=False) as pair:
-    baseline = pair["baseline_inputs"]
+folder = Path("~/.cache/axobench/v2/minimal/ood/site_silence_p25").expanduser()
+with np.load(sorted(folder.glob("*.npz"))[0], allow_pickle=False) as pair:
     changed = pair["changed_event_mask"]
     response_mv = pair["intervention_soma_mv"] - pair["baseline_soma_mv"]
     sample_ids = pair["sample_ids"]
 silenced = np.flatnonzero(changed.any(axis=(0, 1)))
-print(baseline.shape, response_mv.shape, silenced[[0, 159, 160, -1]])
+print(response_mv.shape, len(silenced), silenced[[0, 159, 160, -1]])
 print(sample_ids[0])
 ```
 
 ```text
-(64, 6000, 1278) (64, 6000) [  0 159 639 798]
-specimen_479770916:intervention:site_silence:00763:0000:seed1271366164
+(2, 6000) 320 [  0 159 639 798]
+neuronio_hay_cell1:intervention:site_silence@0.25:00918:0000:seed241432500
 ```
 
-## Add the pairs to an evaluation
+## Evaluate on the pairs
 
-Download the release into the `interventions` directory of the evaluation root:
+`axobench download-data` fetches all fifteen folders by default, or a selection with `--interventions inh_dropout,temporal_jitter_j8`. A model is measured on the changed inputs against the response of the biophysical model to them, with the [metric set](/axobench/metrics/) and with the thresholds of the unchanged data: the spike threshold that the neuron's validation traces fix, and the event thresholds of its unchanged test traces. The unchanged inputs of the same pairs give the reference. A metric that is undefined for a neuron under a condition, because the changed input leaves it without spikes or without event steps, is left out of that condition's mean. [Benchmark a model](/axobench/benchmarking/#score-the-out-of-distribution-pairs) shows the loop.
 
-```bash
-hf download Axym-Labs/axobench-interventions --repo-type dataset \
-  --local-dir data/axobench/interventions
-```
-
-The [evaluator](/axobench/benchmarking/) then predicts both inputs of each pair and scores the predicted change in voltage against the teacher's change.
-
-- It discovers every condition directory in sorted order, up to `max_interventions` (default 8), or the names you pass as `intervention_names`.
-- It loads `max_intervention_samples` pairs per condition (default 40). Single-morphology mode takes the first pairs of the selected morphology in file-name order; multiple-morphology mode divides the same number evenly among the morphologies found in the file names.
-- The first `ignore_start` steps (default 500) are excluded. No pairs are used for spike-threshold calibration.
-- The report contains [Response SERA](/axobench/metrics/#response-sera), pooled over conditions, and per condition the response skill against a zero-response prediction, the direction agreement on samples where the teacher changes by at least 0.5 mV, and the least-squares response gain. Three [attention rows](/axobench/diagnostics/#read-the-attention-panel) flag the worst condition for each quantity.
-
-Pass `intervention_names=` in Python to fix the selection and keep the condition names in the report.
-
-## Inspect the teacher response
-
-Before comparing models, check that a condition changes the teacher measurably. This command writes teacher-only rows for one condition: event fractions, spike-rate and voltage deltas, a detected-response flag, and the direction label.
-
-```bash
-axobench benchmark-rows --mode intervention \
-  --selector intervention --intervention event_dropout \
-  --dataset-root data/axobench \
-  --morphology-id specimen_479770916 \
-  --max-samples 64 \
-  --output rows/event_dropout-teacher.jsonl
-```
-
-The command reads the first `--max-samples` pairs of the condition in file order, which belong to the alphabetically first morphology; `--morphology-id` only labels the rows. `axobench benchmark-v1` instead groups the pairs of every condition by morphology. [Diagnostics](/axobench/diagnostics/#check-the-teacher) describes both commands and the row format.
+The changes act differently on the neurons. Removing inhibition makes them fire several times as often and raises the voltage errors of the AxoBench baselines at every strength; removing events or excitation quiets them; silencing sites lowers Mean F1 most; and jitter of up to 8 ms changes the metrics little.
 
 ## Next steps
 
-The [Response SERA definition](/axobench/metrics/#response-sera) explains how pairs are weighted.
+The [iterative evaluator](/axobench/benchmarking/#iterate-on-validation-traces) also reads the pairs and reports Response SERA, the error of the predicted voltage change; the teacher's response per condition is summarized by `axobench benchmark-rows --mode intervention` ([diagnostics](/axobench/diagnostics/#check-the-teacher)).

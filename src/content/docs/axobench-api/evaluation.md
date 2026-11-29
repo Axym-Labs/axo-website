@@ -8,9 +8,9 @@ order: 301
 
 ## Overview
 
-The model-iteration evaluator selects validation traces and intervention pairs, calls a prediction function in batches, calibrates the spike threshold on a held-out block, and returns a fixed report of metrics and 24 attention rows. evaluate_predictions applies the same protocol to stored arrays. The guide [Benchmarking with AxoBench](/axobench/benchmarking/) describes the protocol.
+The iterative evaluator selects validation traces and out-of-distribution pairs, calls a prediction function in batches, calibrates one spike threshold on the first part of the selected block, and returns a fixed report of SERA-based metrics and 24 attention rows. evaluate_predictions applies the same procedure to stored arrays. It serves model iteration; benchmark results use the [metric set](/axobench-api/metric-set/) with the protocol of [benchmark a model](/axobench/benchmarking/).
 
-Source revision: `496e0c1a2dfd`. [Export index](/axobench-api/).
+Source revision: `a2be1cbaa9fb`. [Export index](/axobench-api/).
 
 <section class="api-symbol" id="benchmark-iteration-evaluator-evaluationconfig">
 
@@ -22,7 +22,7 @@ Source revision: `496e0c1a2dfd`. [Export index](/axobench-api/).
 axobench.benchmark.iteration_evaluator.EvaluationConfig(soma_scale: float = 0.1, soma_bias_mv: float = -67.7, ignore_start: int = 500, timestep_ms: float = 1.0, calibration_fraction: float = 0.25, default_spike_threshold: float = 0.5, f1_tolerances_steps: tuple[int, ...] = (0, 1, 2, 3, 4, 5), selected_f1_steps: tuple[int, int] = (0, 5), physiological_voltage_bounds_mv: tuple[float, float] = (-120.0, 60.0), physiological_slew_bound_mv_per_ms: float = 120.0, refractory_period_ms: float = 2.0, state_error_ratio_watch: float = 1.1, state_error_floor_mv: float = 0.5)
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L122-L154)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L123-L155)
 
 </div>
 
@@ -75,7 +75,7 @@ Constructor fields are retained as read-only attributes.
 axobench.benchmark.iteration_evaluator.PairedInterventionPredictions(name: str, baseline_prediction: np.ndarray, intervention_prediction: np.ndarray, baseline_target: np.ndarray, intervention_target: np.ndarray, baseline_raw_soma_mv: np.ndarray | None = None, intervention_raw_soma_mv: np.ndarray | None = None, morphology_ids: list[str] | np.ndarray | None = None)
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L158-L168)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L159-L169)
 
 </div>
 
@@ -115,10 +115,10 @@ Constructor fields are retained as read-only attributes.
 <div class="api-signature">
 
 ```python
-axobench.benchmark.iteration_evaluator.evaluate_model(model_fn: Callable[[np.ndarray], np.ndarray], *, dataset_root: str | Path, model_id: str='model', max_samples: int | None=None, batch_size: int=DEFAULT_BATCH_SIZE, max_intervention_samples: int | None=None, max_interventions: int=8, intervention_workers: int=DEFAULT_INTERVENTION_WORKERS, intervention_names: Iterable[str] | None=None, multiple_morphologies: bool=False, morphology_id: str | None=None, validation_sample_start: int=0, cache_shards: int=1, config: EvaluationConfig | None=None) -> dict[str, Any]
+axobench.benchmark.iteration_evaluator.evaluate_model(model_fn: Callable[[np.ndarray], np.ndarray], *, dataset_root: str | Path | None=None, model_id: str='model', max_samples: int | None=None, batch_size: int=DEFAULT_BATCH_SIZE, max_intervention_samples: int | None=None, max_interventions: int=8, intervention_workers: int=DEFAULT_INTERVENTION_WORKERS, intervention_names: Iterable[str] | None=None, multiple_morphologies: bool=False, morphology_id: str | None=None, validation_sample_start: int=0, cache_shards: int=1, config: EvaluationConfig | None=None) -> dict[str, Any]
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L185-L311)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L186-L320)
 
 </div>
 
@@ -129,8 +129,8 @@ Run batched inference on an evaluation root and return the evaluation report. Se
 <dl class="api-parameters">
 <dt><code>model_fn</code> <span class="api-type">Callable[[np.ndarray], np.ndarray]</span></dt>
 <dd><span class="api-default">required.</span> Prediction function mapping float32 inputs (batch, time, 1278) to (batch, time, 2) outputs: a spike score and the soma target coordinate. With supports_morphology_ids=True it is called with a morphology_ids keyword.</dd>
-<dt><code>dataset_root</code> <span class="api-type">str | Path</span></dt>
-<dd><span class="api-default">keyword-only, required.</span> Evaluation root containing val/ and optionally interventions/&lt;condition&gt;/.</dd>
+<dt><code>dataset_root</code> <span class="api-type">str | Path | None</span></dt>
+<dd><span class="api-default">keyword-only, default=None.</span> Dataset root containing val/ and optionally ood/&lt;condition&gt;/ (interventions/&lt;condition&gt;/ in roots up to v2.0); None downloads the validation split and the requested pairs of the minimal variant.</dd>
 <dt><code>model_id</code> <span class="api-type">str</span></dt>
 <dd><span class="api-default">keyword-only, default=&#x27;model&#x27;.</span> Model name in the report.</dd>
 <dt><code>max_samples</code> <span class="api-type">int | None</span></dt>
@@ -176,7 +176,7 @@ Run batched inference on an evaluation root and return the evaluation report. Se
 axobench.benchmark.iteration_evaluator.evaluate_predictions(prediction: np.ndarray, target: np.ndarray, *, inputs: np.ndarray | None=None, raw_soma_mv: np.ndarray | None=None, trace_ids: list[str] | None=None, interventions: Iterable[PairedInterventionPredictions]=(), config: EvaluationConfig | None=None, model_id: str='model') -> dict[str, Any]
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L625-L843)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L634-L852)
 
 </div>
 
@@ -222,7 +222,7 @@ Evaluate stored predictions. The first round(calibration_fraction * traces) trac
 axobench.benchmark.iteration_evaluator.calibrate_spike_threshold(prediction: np.ndarray, target: np.ndarray, config: EvaluationConfig) -> tuple[int, float]
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L1612-L1628)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L1642-L1658)
 
 </div>
 
@@ -258,7 +258,7 @@ Calibration trace count and spike threshold of evaluate_predictions. The first r
 axobench.benchmark.iteration_evaluator.sera_reference_voltage(target: np.ndarray, raw_soma_mv: np.ndarray | None, n_calibration: int, config: EvaluationConfig) -> float
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L1631-L1650)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L1661-L1680)
 
 </div>
 
@@ -296,7 +296,7 @@ Constant reference voltage of the SERA skill scores: the mean teacher voltage cl
 axobench.benchmark.iteration_evaluator.default_iteration_sample_limits(*, multiple_morphologies: bool=False) -> tuple[int, int]
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L610-L622)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L619-L631)
 
 </div>
 
@@ -328,7 +328,7 @@ Default ordinary and per-condition intervention sample limits for a morphology m
 axobench.benchmark.iteration_evaluator.format_evaluation_report(report: dict[str, Any]) -> str
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L1229-L1290)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L1259-L1320)
 
 </div>
 
@@ -360,7 +360,7 @@ Render the bounded plain-text report: header, core and secondary metrics, action
 axobench.benchmark.iteration_evaluator.write_evaluation_report(report: dict[str, Any], path: str | Path) -> Path
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L1304-L1346)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L1334-L1376)
 
 </div>
 

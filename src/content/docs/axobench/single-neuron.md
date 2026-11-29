@@ -1,66 +1,58 @@
 ---
 title: Single-neuron traces
-description: CoreNEURON traces from five layer-5 pyramidal morphologies for training and the ordinary AxoBench evaluation.
+description: How the AxoBench v2 traces are simulated, how the input is drawn and calibrated, and the splits, layout and shard schema.
 section: AxoBench datasets
 order: 131
 ---
 
-## Contents
+## Simulation
 
-[`Axym-Labs/axobench`](https://huggingface.co/datasets/Axym-Labs/axobench) contains 125,000 traces of 6,000 ms, simulated with CoreNEURON on GPU. The teachers are five reconstructed mouse layer-5 pyramidal neurons from the Allen Cell Types Database, simulated with a Hay-compatible template and mechanisms; [morphologies](/axobench/morphologies/) lists them. Every trace has its own seeded sample of excitatory and inhibitory input events, and the somatic voltage and output spikes are recorded at 1 ms.
+Every neuron is simulated in NEURON with the biophysical model that was fitted to it: the fourteen mouse neurons with their Allen all-active models (Gouwens et al. 2018), each optimized against the somatic recordings of its own neuron, and the NeuronIO cell with the Hay model (Hay et al. 2011). The somatic voltage is stored at 1 ms and at 4 kHz, which resolves the action potential; a spike is a local maximum above -25 mV of the voltage sampled at 8 kHz, labelled with its 1 ms step. Every synaptic event is delivered, so the traces of the NeuronIO cell differ from NeuronIO's own recordings of the same inputs ([NeuronIO compatibility](/axobench/neuronio/)).
 
-| Split | Traces | Per morphology | NPZ shards | Compressed size |
-| --- | ---: | ---: | ---: | ---: |
-| `train` | 100,000 | 20,000 | 785 | 21.2 GB |
-| `val` | 12,500 | 2,500 | 100 | 2.65 GB |
-| `test` | 12,500 | 2,500 | 100 | 2.65 GB |
+## Input
 
-Every split contains all five morphologies. An unreleased confirmation set is held separately and is not part of the Hugging Face repository.
+The input of a trace is 6 s of spike trains on 639 excitatory and 639 inhibitory synaptic sites, drawn with NeuronIO's procedure and parameters: for the basal and the apical tree separately, the total excitatory rate is drawn anew every 25 to 450 ms, the inhibitory rate follows it, the rates are shared among the sites in proportion to the length of their dendritic segment, perturbed per site and smoothed in time, and events are drawn per site and ms. On the morphology of each neuron a site keeps its type (basal or apical) and its relative position along the dendritic length of that type, so a channel arrives at a comparable location on every neuron. Excitatory sites drive AMPA/NMDA synapses and inhibitory sites GABA<sub>A</sub> synapses with NeuronIO's kinetics and conductances.
 
-## Shard format
+NeuronIO's input was designed for a rat neuron with 12.6 mm of dendrite and is two to six times as dense on the mouse neurons. The excitatory conductances of each mouse neuron are therefore multiplied by one factor (0.26 to 1.68, listed under [cells](/axobench/morphologies/)), chosen so that the neuron fires at the rate of the NeuronIO cell on 24 calibration traces, while inhibition and the model of the neuron stay unchanged. All neurons fire at 1.2 to 1.7 Hz on the test set.
 
-Each split directory contains `.npz` shards of up to 128 traces, one JSON sidecar per shard, and a `manifest.json` that lists every shard with its trace count and sample IDs. `checksums.sha256` at the repository root covers every shard and sidecar.
+## Splits
 
-| Array | Type and shape | Content |
+| Folder | Traces | Shards |
+| --- | --- | ---: |
+| `train/<cell>/` | minimal: 2,000 per training neuron, 24,000 in total; full: 8,000 per neuron, 96,000 in total | 6,000 or 24,000 |
+| `val/<cell>/` | 250 per training neuron, 3,000 in total | 756 |
+| `test/<cell>/` | 250 per neuron, 3,750 in total | 945 |
+| `ood/<condition>_<dose>/` | 15 folders of [out-of-distribution pairs](/axobench/interventions/), 600 pairs each | |
+
+Twelve neurons have training, validation and test traces; the three held-out neurons have test traces only. A further 125 test traces per neuron form the hidden test set, which is not published. The full variant contains every shard of the minimal one, and the extra training shards come from the same simulator, gains and input statistics with new seeds, so the `val`, `test` and `ood` folders are the same files in both variants. Each variant also holds `morphologies.json` and `morphologies/` (the cell index and the Allen reconstructions), `dataset_package_manifest.json` (counts per split, neuron and condition, the generator settings and the gains) and `checksums.sha256`.
+
+## Shard schema
+
+Each folder has a `manifest.json` that lists its shards and sample ids, and each `.npz` shard of up to four traces has a JSON sidecar with the generator settings.
+
+| Array | Dtype and shape | Content |
 | --- | --- | --- |
-| `inputs` | `int8[trace, 6000, 1278]` | `+1` for an excitatory event on channels 0–638, `-1` for an inhibitory event on channels 639–1277, otherwise `0` |
-| `targets` | `float32[trace, 6000, 2]` | Channel 0 is the binary spike indicator; channel 1 is the somatic voltage clipped at −55 mV, shifted by +67.7 mV, and divided by 10 |
-| `soma_mv` | `float32[trace, 6000]` | Unclipped somatic voltage in millivolts |
-| `sample_ids` | `str[trace]` | `specimen_<id>:split:<split>:<shard>:<index>:seed<seed>` |
+| `inputs` | `int8[trace, 6000, 1278]` | +1 for an excitatory event on channels 0 to 638, -1 for an inhibitory event on channels 639 to 1277, otherwise 0 |
+| `targets` | `float32[trace, 6000, 2]` | spike indicator (0 or 1) and the NeuronIO-style voltage target `(min(V, -55 mV) + 67.7 mV) / 10` |
+| `soma_mv` | `float32[trace, 6000]` | somatic voltage in mV at 1 ms, unclipped |
+| `soma_mv_hr` | `float32[trace, 24000]` | somatic voltage in mV at 4 kHz |
+| `sample_ids` | `str[trace]` | `<cell>:split:<split>:<shard>:<index>:seed<seed>` |
 
-The voltage target is the historical NeuronIO coordinate, `(min(V, −55 mV) + 67.7 mV) / 10`, so action-potential peaks are absent from `targets`. AxoBench scores voltage against `soma_mv` whenever it is present, which keeps the spike waveform in the measurement. The text before the first colon of a sample ID is the morphology identity used for balancing, stratification, and per-cell analysis.
+The clipped target exists for models built for NeuronIO; the [metric set](/axobench/metrics/) scores the unclipped `soma_mv`, so the action potential counts. The text before the first `:` of a sample id names the neuron.
 
-## Channel coverage
-
-The 1,278 channels follow NeuronIO's layout of 639 excitatory and 639 inhibitory synapse sites, and events are sampled on all of them. The five morphologies have fewer dendritic segments. Each basal or apical segment receives the source site of the same compartment type at the nearest normalized arc length, recorded as `normalized_by_type_arclength` in the sidecars. Source sites without a segment receive no synapse, so events on those channels do not reach the teacher.
-
-| Morphology | Segments with a synapse, per sign | Source channels with a synapse, per sign | Source channels without a synapse, per sign |
-| --- | ---: | ---: | ---: |
-| `specimen_488683425` | 283 | 282 | 357 |
-| `specimen_487664663` | 265 | 264 | 375 |
-| `specimen_479770916` | 302 | 301 | 338 |
-| `specimen_589427435` | 340 | 335 | 304 |
-| `specimen_488679042` | 377 | 370 | 269 |
-
-The values come from the `input_routing` record of the shard sidecars, which is identical for every trace of a morphology. A model therefore receives events on channels that carry no information for that morphology, and the informative set differs between morphologies. A morphology-conditioned model receives the identity that distinguishes the five channel maps; a model without it is trained on their mixture.
-
-## Download and load
-
-Download one split at a time:
+## Download
 
 ```bash
-python -m pip install -U huggingface_hub
-hf download Axym-Labs/axobench --repo-type dataset \
-  --include "val/*" \
-  --local-dir data/axobench
+axobench download-data --splits val,test
 ```
 
-Replace `val/*` with `train/*` or `test/*` for the other splits. The split directories are ordinary shard directories, readable by AxoBench and by the AxoSim trainer:
+`ShardedNeuronIODataset` reads a split folder, across its neuron subfolders:
 
 ```python
+from pathlib import Path
 from axobench.data import ShardedNeuronIODataset
 
-val = ShardedNeuronIODataset("data/axobench/val", cache_shards=1)
+val = ShardedNeuronIODataset(Path("~/.cache/axobench/v2/minimal/val").expanduser(), cache_shards=1)
 inputs, targets = val.get_batch(range(4))
 soma_mv = val.get_optional_array_batch("soma_mv", range(4))
 print(len(val), inputs.dtype, inputs.shape, targets.shape, soma_mv.shape)
@@ -68,18 +60,16 @@ print(val.get_sample_ids([0])[0])
 ```
 
 ```text
-12500 float32 (4, 6000, 1278) (4, 6000, 2) (4, 6000)
-specimen_479770916:split:val:00671:0000:seed143761753
+3000 float32 (4, 6000, 1278) (4, 6000, 2) (4, 6000)
+neuronio_hay_cell1:split:val:00500:0000:seed395519959
 ```
 
-`get_batch` converts inputs to `float32`. Reading any trace decompresses the input array of its whole shard, about 0.98 GB as `int8` for 128 traces, so request indices grouped by shard and keep `cache_shards` small.
+`get_batch` converts the inputs to float32; `get_optional_array_batch("soma_mv_hr", rows)` returns the 4 kHz voltage. Reading a trace decompresses its whole shard, so request indices grouped by shard. Models that read the events sparsely can pack the data first, as AxoSim does with [`axosim.neuron.data`](/api/data/).
 
 ## Use the splits
 
-Train on `train`, choose the recipe and spike threshold on `val`, and evaluate once on `test`. The [AxoBench evaluator](/axobench/benchmarking/) reads `<root>/val`; [score stored predictions](/axobench/benchmarking/#score-stored-predictions) to evaluate the `test` split under the same protocol.
-
-The AxoBench README states that the released datasets are licensed CC BY-NC 4.0: every trace is simulated on Allen Cell Types Database reconstructions, whose terms permit derived works for noncommercial purposes only.
+Train on `train`, choose the architecture, checkpoint and spike threshold of each neuron on `val`, and evaluate once on `test` with the [protocol of the metric set](/axobench/benchmarking/). The three held-out neurons measure transfer to a neuron without training data.
 
 ## Next steps
 
-Check teacher statistics with the [diagnostics](/axobench/diagnostics/#check-the-teacher), or add the [paired interventions](/axobench/interventions/) to the same root.
+Look up the [cells](/axobench/morphologies/), add the [out-of-distribution pairs](/axobench/interventions/), or [benchmark a model](/axobench/benchmarking/).

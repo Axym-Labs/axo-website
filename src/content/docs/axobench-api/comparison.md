@@ -10,7 +10,7 @@ order: 302
 
 A baseline cache freezes one model's predictions together with the trace selection, target hash, and protocol. Candidates are compared against it on identical traces with a morphology-stratified paired bootstrap; see [compare with a baseline](/axobench/benchmarking/#compare-with-a-baseline).
 
-Source revision: `496e0c1a2dfd`. [Export index](/axobench-api/).
+Source revision: `a2be1cbaa9fb`. [Export index](/axobench-api/).
 
 <section class="api-symbol" id="benchmark-iteration-evaluator-modelevaluationcache">
 
@@ -22,7 +22,7 @@ Source revision: `496e0c1a2dfd`. [Export index](/axobench-api/).
 axobench.benchmark.iteration_evaluator.ModelEvaluationCache(model_id: str, report: dict[str, Any], prediction: np.ndarray, trace_ids: tuple[str, ...], target_sha256: str, interventions: tuple[PairedInterventionPredictions, ...], protocol: dict[str, Any], source_path: Path | None = None)
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L172-L182)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L173-L183)
 
 </div>
 
@@ -62,10 +62,10 @@ Constructor fields are retained as read-only attributes.
 <div class="api-signature">
 
 ```python
-axobench.benchmark.iteration_evaluator.create_model_evaluation_cache(model_fn: Callable[[np.ndarray], np.ndarray], *, dataset_root: str | Path, model_id: str='baseline', max_samples: int | None=None, batch_size: int=DEFAULT_BATCH_SIZE, max_intervention_samples: int | None=None, max_interventions: int=8, intervention_workers: int=DEFAULT_INTERVENTION_WORKERS, intervention_names: Iterable[str] | None=None, multiple_morphologies: bool=False, morphology_id: str | None=None, validation_sample_start: int=0, cache_shards: int=1, config: EvaluationConfig | None=None) -> ModelEvaluationCache
+axobench.benchmark.iteration_evaluator.create_model_evaluation_cache(model_fn: Callable[[np.ndarray], np.ndarray], *, dataset_root: str | Path | None=None, model_id: str='baseline', max_samples: int | None=None, batch_size: int=DEFAULT_BATCH_SIZE, max_intervention_samples: int | None=None, max_interventions: int=8, intervention_workers: int=DEFAULT_INTERVENTION_WORKERS, intervention_names: Iterable[str] | None=None, multiple_morphologies: bool=False, morphology_id: str | None=None, validation_sample_start: int=0, cache_shards: int=1, config: EvaluationConfig | None=None) -> ModelEvaluationCache
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L314-L393)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L323-L402)
 
 </div>
 
@@ -76,8 +76,8 @@ Evaluate a baseline once and retain everything needed to compare later candidate
 <dl class="api-parameters">
 <dt><code>model_fn</code> <span class="api-type">Callable[[np.ndarray], np.ndarray]</span></dt>
 <dd><span class="api-default">required.</span> Prediction function mapping float32 inputs (batch, time, 1278) to (batch, time, 2) outputs: a spike score and the soma target coordinate. With supports_morphology_ids=True it is called with a morphology_ids keyword.</dd>
-<dt><code>dataset_root</code> <span class="api-type">str | Path</span></dt>
-<dd><span class="api-default">keyword-only, required.</span> Evaluation root containing val/ and optionally interventions/&lt;condition&gt;/.</dd>
+<dt><code>dataset_root</code> <span class="api-type">str | Path | None</span></dt>
+<dd><span class="api-default">keyword-only, default=None.</span> Dataset root containing val/ and optionally ood/&lt;condition&gt;/ (interventions/&lt;condition&gt;/ in roots up to v2.0); None downloads the validation split and the requested pairs of the minimal variant.</dd>
 <dt><code>model_id</code> <span class="api-type">str</span></dt>
 <dd><span class="api-default">keyword-only, default=&#x27;baseline&#x27;.</span> Baseline name stored in the cache and report.</dd>
 <dt><code>max_samples</code> <span class="api-type">int | None</span></dt>
@@ -123,7 +123,7 @@ Evaluate a baseline once and retain everything needed to compare later candidate
 axobench.benchmark.iteration_evaluator.write_model_evaluation_cache(cache: ModelEvaluationCache, path: str | Path) -> Path
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L501-L550)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L510-L559)
 
 </div>
 
@@ -157,7 +157,7 @@ Write a cache as a compressed, pickle-free NPZ file with JSON metadata. Exported
 axobench.benchmark.iteration_evaluator.load_model_evaluation_cache(path: str | Path) -> ModelEvaluationCache
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L553-L607)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L562-L616)
 
 </div>
 
@@ -186,10 +186,10 @@ Load a cache written by write_model_evaluation_cache, without pickle. Exported f
 <div class="api-signature">
 
 ```python
-axobench.benchmark.iteration_evaluator.evaluate_model_against_cache(candidate_model_fn: Callable[[np.ndarray], np.ndarray], *, baseline_cache: ModelEvaluationCache | str | Path, dataset_root: str | Path, candidate_id: str='candidate', max_samples: int | None=None, batch_size: int=DEFAULT_BATCH_SIZE, max_intervention_samples: int | None=None, max_interventions: int=8, intervention_workers: int=DEFAULT_INTERVENTION_WORKERS, intervention_names: Iterable[str] | None=None, multiple_morphologies: bool=False, morphology_id: str | None=None, validation_sample_start: int=0, cache_shards: int=1, config: EvaluationConfig | None=None, bootstrap_replicates: int=250, bootstrap_seed: int=20260711) -> dict[str, Any]
+axobench.benchmark.iteration_evaluator.evaluate_model_against_cache(candidate_model_fn: Callable[[np.ndarray], np.ndarray], *, baseline_cache: ModelEvaluationCache | str | Path, dataset_root: str | Path | None=None, candidate_id: str='candidate', max_samples: int | None=None, batch_size: int=DEFAULT_BATCH_SIZE, max_intervention_samples: int | None=None, max_interventions: int=8, intervention_workers: int=DEFAULT_INTERVENTION_WORKERS, intervention_names: Iterable[str] | None=None, multiple_morphologies: bool=False, morphology_id: str | None=None, validation_sample_start: int=0, cache_shards: int=1, config: EvaluationConfig | None=None, bootstrap_replicates: int=250, bootstrap_seed: int=20260711) -> dict[str, Any]
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L396-L498)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L405-L507)
 
 </div>
 
@@ -202,8 +202,8 @@ Evaluate a candidate and compare it with a cached baseline. Raises ValueError un
 <dd><span class="api-default">required.</span> Candidate prediction function, with the same contract as model_fn of evaluate_model.</dd>
 <dt><code>baseline_cache</code> <span class="api-type">ModelEvaluationCache | str | Path</span></dt>
 <dd><span class="api-default">keyword-only, required.</span> Cache object or path to a cache file.</dd>
-<dt><code>dataset_root</code> <span class="api-type">str | Path</span></dt>
-<dd><span class="api-default">keyword-only, required.</span> Evaluation root containing val/ and optionally interventions/&lt;condition&gt;/.</dd>
+<dt><code>dataset_root</code> <span class="api-type">str | Path | None</span></dt>
+<dd><span class="api-default">keyword-only, default=None.</span> Dataset root containing val/ and optionally ood/&lt;condition&gt;/ (interventions/&lt;condition&gt;/ in roots up to v2.0); None downloads the validation split and the requested pairs of the minimal variant.</dd>
 <dt><code>candidate_id</code> <span class="api-type">str</span></dt>
 <dd><span class="api-default">keyword-only, default=&#x27;candidate&#x27;.</span> Candidate name in the comparison.</dd>
 <dt><code>max_samples</code> <span class="api-type">int | None</span></dt>
@@ -253,7 +253,7 @@ Evaluate a candidate and compare it with a cached baseline. Raises ValueError un
 axobench.benchmark.iteration_evaluator.compare_predictions(candidate_prediction: np.ndarray, baseline_prediction: np.ndarray, target: np.ndarray, *, inputs: np.ndarray | None=None, raw_soma_mv: np.ndarray | None=None, trace_ids: list[str] | None=None, candidate_interventions: Iterable[PairedInterventionPredictions]=(), baseline_interventions: Iterable[PairedInterventionPredictions]=(), config: EvaluationConfig | None=None, candidate_id: str='candidate', baseline_id: str='baseline', baseline_report: dict[str, Any] | None=None, bootstrap_replicates: int=250, seed: int=20260711) -> dict[str, Any]
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L846-L969)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L855-L978)
 
 </div>
 
@@ -311,7 +311,7 @@ Compare two models on the same traces. Scored traces are resampled within each m
 axobench.benchmark.iteration_evaluator.format_model_comparison(comparison: dict[str, Any]) -> str
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L1145-L1179)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L1175-L1209)
 
 </div>
 
@@ -343,7 +343,7 @@ Render the paired comparison table with candidate, baseline, difference, 95% int
 axobench.benchmark.iteration_evaluator.write_model_comparison(comparison: dict[str, Any], path: str | Path) -> Path
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/iteration_evaluator.py#L1182-L1226)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/iteration_evaluator.py#L1212-L1256)
 
 </div>
 

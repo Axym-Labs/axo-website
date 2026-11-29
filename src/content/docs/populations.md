@@ -1,6 +1,6 @@
 ---
 title: Simulate a population
-description: Run up to a million connected small-model neurons in real time with procedural contacts, in-kernel drive and homeostatic thresholds.
+description: Run half a million connected small-model neurons in real time with procedural contacts, external drive and homeostatic thresholds.
 section: Guides
 order: 40
 ---
@@ -54,7 +54,7 @@ covariance = torch.einsum("c,kcr,kcs->krs", rates, rows, rows) + 1e-6 * torch.ey
 population.set_drive(mean, torch.linalg.cholesky(covariance))
 ```
 
-Alternatively, `step(extra)` adds a precomputed input of shape `(block, neurons, 16)`, the sum of the signed site rows of each neuron's external events in each ms of the block, which suits recorded or structured input.
+Alternatively, `step(extra)` adds a precomputed input of shape `(block, neurons, 16)`, the sum of the signed site rows of each neuron's external events in each ms of the block, which suits recorded or structured input. Drawn with PyTorch operations inside the captured graph, the same Gaussian drive passed as `extra` is also the faster path at the [measured sizes](#throughput), by about 10%, because the in-kernel random numbers cost more than the separate operations; `set_drive` needs no buffer and no extra code.
 
 ## Set thresholds and homeostasis
 
@@ -133,13 +133,13 @@ The rate approaches the 4 Hz target within a few seconds, with a slow oscillatio
 
 ## Throughput
 
-| Neurons | Contacts per neuron | ms per simulated ms | Speed |
-| ---: | ---: | ---: | --- |
-| 99,856 | 2,500 | 0.17 | 5.8× faster than real time |
-| 524,176 | 2,500 | 0.90 | real time |
-| 1,048,576 | 500 | 0.97 | real time |
+| Neurons | Contacts per neuron | Drive as `extra` | Drive from `set_drive` |
+| ---: | ---: | ---: | ---: |
+| 99,856 | 2,500 | 0.164 (6.1× faster than real time) | 0.179 |
+| 524,176 | 2,500 | 0.933 | 1.03 |
+| 1,048,576 | 500 | | 1.13 |
 
-Measured on an RTX 5090 with the small model, 4 ms blocks and homeostatic thresholds, as replays of a captured graph. The drive was generated inside the neuron kernel, except in the last row, where PyTorch operations inside the captured graph generated it and passed it as `extra`.
+ms of computation per simulated ms on an RTX 5090 with the small model, 4 ms blocks and homeostatic thresholds, as replays of a captured graph. In the first column, PyTorch operations inside the captured graph draw the drive and pass it to `step` as `extra`; in the second, the neuron kernel draws it from the distributions given to `set_drive`. At these sizes the `extra` path is the faster one, by about 10%.
 
 ## Common errors
 

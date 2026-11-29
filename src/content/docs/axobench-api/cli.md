@@ -12,7 +12,30 @@ order: 320
 axobench <command> --help
 ```
 
-The `axobench` command converts and inspects data and writes diagnostic rows; it does not load models. AxoSim models are evaluated with [`axosim.neuron.evaluate`](/api/evaluate/), and other models through the [Python evaluator](/axobench-api/evaluation/). Errors in file paths or values exit with status 2 and print the message.
+The `axobench` command converts and inspects data and writes diagnostic rows; it does not load models. AxoSim models are evaluated with [`axosim.neuron.evaluate`](/api/evaluate/), and other models with the [metric set](/axobench-api/metric-set/) or the [iterative evaluator](/axobench-api/evaluation/). Errors in file paths or values exit with status 2 and print the message.
+
+## download-data
+
+Download AxoBench v2 or the population contexts from the Hugging Face Hub.
+
+<p class="api-label">Options</p>
+
+<dl class="api-parameters">
+<dt><code>--output</code> <span class="api-type">str</span> · default=None</dt>
+<dd>Download directory; the data land in &lt;output&gt;/&lt;variant&gt;. Default: $AXOBENCH_DATA_DIR/v2, or .../population with --population.</dd>
+<dt><code>--variant</code> <span class="api-type">str</span> · default=&#x27;minimal&#x27;</dt>
+<dd>AxoBench v2 variant: minimal (2,000 training traces per cell) or full (8,000).</dd>
+<dt><code>--splits</code> <span class="api-type">str</span> · default=None</dt>
+<dd>Comma-separated splits or none; default val (train,val with --population).</dd>
+<dt><code>--interventions</code> <span class="api-type">str</span> · default=&#x27;all&#x27;</dt>
+<dd>Comma-separated out-of-distribution folders (inh_dropout_p35) or conditions (all three doses), all, or none.</dd>
+<dt><code>--population</code> <span class="api-type">flag</span> · default=False</dt>
+<dd>Download the population-context corpus instead.</dd>
+<dt><code>--revision</code> <span class="api-type">str</span> · default=None</dt>
+<dd>Hub branch, tag, or commit.</dd>
+</dl>
+
+[Parser source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/cli.py#L42)
 
 ## make-demo-data
 
@@ -35,7 +58,7 @@ Write deterministic synthetic shards for smoke tests.
 <dd>Random seed.</dd>
 </dl>
 
-[Parser source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/cli.py#L41)
+[Parser source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/cli.py#L63)
 
 ## make-arbor-hetero-data
 
@@ -96,7 +119,7 @@ Simulate heterogeneous Arbor cable cells into shards; requires the sim extra (Ar
 <dd>Optional path for a copy of the generation report.</dd>
 </dl>
 
-[Parser source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/cli.py#L49)
+[Parser source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/cli.py#L71)
 
 ## convert-neuronio
 
@@ -119,7 +142,7 @@ Convert raw NeuronIO pickles to deterministic shards.
 <dd>First window start when windowing.</dd>
 </dl>
 
-[Parser source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/cli.py#L82)
+[Parser source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/cli.py#L104)
 
 ## repack-shards
 
@@ -136,7 +159,7 @@ Repack shards as sliceable .npy arrays with a manifest.
 <dd>Storage dtype of the inputs; values must be preserved. Choices: int8, float32.</dd>
 </dl>
 
-[Parser source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/cli.py#L90)
+[Parser source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/cli.py#L112)
 
 ## benchmark-profile
 
@@ -153,7 +176,7 @@ Print an axis/default profile as JSON.
 <dd>Print only the local capacity estimate.</dd>
 </dl>
 
-[Parser source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/cli.py#L95)
+[Parser source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/cli.py#L117)
 
 ## dataset-schema
 
@@ -166,7 +189,7 @@ Print the v1 manifest template or the diagnostic suite catalog as JSON.
 <dd>manifest for the template, diagnostics for the suite catalog. Choices: manifest, diagnostics.</dd>
 </dl>
 
-[Parser source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/cli.py#L100)
+[Parser source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/cli.py#L122)
 
 ## benchmark-rows
 
@@ -209,7 +232,7 @@ Write teacher QC or teacher intervention rows for an evaluation root.
 <dd>Spike threshold recorded with the rows.</dd>
 </dl>
 
-[Parser source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/cli.py#L106)
+[Parser source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/cli.py#L128)
 
 ## diagnostic-audits
 
@@ -246,7 +269,7 @@ Derive audit rows from saved comparison artifacts.
 <dd>Condition label.</dd>
 </dl>
 
-[Parser source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/cli.py#L127)
+[Parser source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/cli.py#L149)
 
 ## diagnostic-plots
 
@@ -277,7 +300,7 @@ Write the audit figures and tables from saved audit summaries.
 <dd>Comma-separated figure formats.</dd>
 </dl>
 
-[Parser source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/cli.py#L148)
+[Parser source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/cli.py#L170)
 
 ## error-anatomy
 
@@ -300,7 +323,7 @@ Break a cached prediction's errors down by spike outcome, spike distance, firing
 <dd>Comma-separated figure formats.</dd>
 </dl>
 
-[Parser source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/cli.py#L163)
+[Parser source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/cli.py#L185)
 
 ## benchmark-v1
 
@@ -339,4 +362,4 @@ Run the teacher bundle on an evaluation root: QC, routing, intervention, and mor
 <dd>Write only machine-readable rows and the manifest.</dd>
 </dl>
 
-[Parser source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/cli.py#L176)
+[Parser source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/cli.py#L198)

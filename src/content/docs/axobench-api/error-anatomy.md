@@ -10,7 +10,7 @@ order: 312
 
 error_anatomy breaks a prediction's errors down by spike outcome, time from the nearest teacher spike, teacher firing rate, frequency band, and morphology, on the evaluator's scored traces with its threshold, spike events, action-potential windows, and relevance. plot_error_anatomy draws the result and writes a standalone pgfplots version. Import from axobench.benchmark.error_anatomy and axobench.benchmark.plots. [Error anatomy](/axobench/error-anatomy/) explains how to read each part.
 
-Source revision: `496e0c1a2dfd`. [Export index](/axobench-api/).
+Source revision: `a2be1cbaa9fb`. [Export index](/axobench-api/).
 
 <section class="api-symbol" id="benchmark-error-anatomy-error-anatomy">
 
@@ -22,7 +22,7 @@ Source revision: `496e0c1a2dfd`. [Export index](/axobench-api/).
 axobench.benchmark.error_anatomy.error_anatomy(prediction: np.ndarray, target: np.ndarray, *, raw_soma_mv: np.ndarray | None=None, trace_ids: list[str] | None=None, config: EvaluationConfig | None=None) -> dict[str, Any]
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/error_anatomy.py#L56-L147)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/error_anatomy.py#L56-L147)
 
 </div>
 
@@ -62,7 +62,7 @@ Break a prediction's errors down on the scored traces of evaluate_predictions, w
 axobench.benchmark.error_anatomy.reweight_to_rate_distribution(anatomy: dict[str, Any], reference: dict[str, Any] | Mapping[str, float]) -> dict[str, Any]
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/error_anatomy.py#L150-L185)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/error_anatomy.py#L150-L185)
 
 </div>
 
@@ -92,9 +92,9 @@ Skills of an error anatomy with its traces reweighted to another distribution ov
 
 <dl class="api-attributes">
 <dt id="benchmark-error-anatomy-hit-tolerance-steps"><code>HIT_TOLERANCE_STEPS = 2</code></dt>
-<dd>Timing tolerance in steps within which a predicted spike counts as a hit of a teacher spike. <a href="https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/error_anatomy.py#L48-L48">Source</a></dd>
+<dd>Timing tolerance in steps within which a predicted spike counts as a hit of a teacher spike. <a href="https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/error_anatomy.py#L48-L48">Source</a></dd>
 <dt id="benchmark-error-anatomy-sta-lags-steps"><code>STA_LAGS_STEPS = (-10, 40)</code></dt>
-<dd>First and last lag of the spike-triggered averages, in steps; events count as isolated when no other event of the same train falls in this window. <a href="https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/error_anatomy.py#L49-L49">Source</a></dd>
+<dd>First and last lag of the spike-triggered averages, in steps; events count as isolated when no other event of the same train falls in this window. <a href="https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/error_anatomy.py#L49-L49">Source</a></dd>
 </dl>
 
 </section>
@@ -109,7 +109,7 @@ Skills of an error anatomy with its traces reweighted to another distribution ov
 axobench.benchmark.plots.plot_error_anatomy(anatomy: dict[str, Any], output: str | Path, *, formats: tuple[str, ...]=PLOT_FORMATS, tikz: bool=True) -> list[str]
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/plots.py#L789-L840)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/plots.py#L791-L842)
 
 </div>
 
@@ -147,7 +147,7 @@ Plot an error_anatomy result in four panels: spike-triggered voltage of teacher 
 axobench.benchmark.plots.apply_paper_plot_style() -> None
 ```
 
-[Source](https://github.com/Axym-Labs/axobench/blob/496e0c1a2dfd829cf91f4496f47a1bf8796c1bca/src/axobench/benchmark/plots.py#L44-L101)
+[Source](https://github.com/Axym-Labs/axobench/blob/a2be1cbaa9fb414bc7ae9c3e5bd0c98897d81ae1/src/axobench/benchmark/plots.py#L46-L103)
 
 </div>
 

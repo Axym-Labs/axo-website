@@ -8,7 +8,7 @@ function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(item => item.isDirectory() ? files(join(dir, item.name)) : [join(dir, item.name)]);
 }
 const pages = files(dist).filter(path => path.endsWith('.html') && !path.endsWith('/404.html'));
-const required = ['/', '/installation/', '/models/', '/neurons/', '/populations/', '/network/', '/adaptation/', '/evaluation/', '/reproducibility/', '/troubleshooting/', '/datasets/', '/api/', '/api/models/', '/api/step/', '/api/runtime/', '/api/network/', '/api/adaptation/', '/api/data/', '/api/evaluate/', '/axobench/error-anatomy/', '/axobench/skill/'];
+const required = ['/', '/installation/', '/models/', '/neurons/', '/populations/', '/network/', '/adaptation/', '/evaluation/', '/reproducibility/', '/troubleshooting/', '/datasets/', '/api/', '/api/models/', '/api/step/', '/api/runtime/', '/api/network/', '/api/adaptation/', '/api/data/', '/api/evaluate/', '/axobench/error-anatomy/', '/axobench/skill/', '/axobench-api/metric-set/', '/axobench-api/hub/'];
 for (const path of required) assert(existsSync(join(dist, path, 'index.html')), `Missing page: ${path}`);
 // First-generation pages and training guides stay removed.
 const removed = ['/training/', '/inference/', '/connected-populations/', '/history-scan/', '/sparse-events/', '/cuda-graphs/', '/api/connected-population/', '/api/lite/', '/api/mamba/', '/api/connectors/', '/api/training/', '/api/cli/'];

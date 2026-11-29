@@ -62,7 +62,13 @@ the revision or an existing parameter or option has no description:
 
 ```sh
 python scripts/generate-api.py --source ../AxoSim --revision <commit>
+python scripts/check-api-examples.py --python ../AxoSim/.venv/bin/python --workdir <folder with ./packed>
 ```
+
+The descriptions and examples live in `scripts/axosim_api_spec.py`. The generator
+also fails when a public class, function or method of a documented module is
+neither documented nor listed as internal, and the example check runs every
+API example and compares what it prints with the page.
 
 AxoBench API pages are generated the same way from a pinned AxoBench checkout:
 
