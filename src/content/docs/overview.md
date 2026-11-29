@@ -74,7 +74,7 @@ The **small** model (34,466 parameters) is the one the population runtime execut
 | ---: | ---: | ---: | ---: |
 | 99,856 | 2,500 | 0.164 (6.1× faster than real time) | 0.179 |
 | 524,176 | 2,500 | 0.933 | 1.03 |
-| 1,048,576 | 500 | | 1.13 |
+| 1,048,576 | 500 | 0.965 | 1.13 |
 
 The [reference network](/network/) runs any steppable model, including the medium one, on an explicit contact graph and records the input of every neuron.
 

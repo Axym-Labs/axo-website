@@ -137,7 +137,7 @@ The rate approaches the 4 Hz target within a few seconds, with a slow oscillatio
 | ---: | ---: | ---: | ---: |
 | 99,856 | 2,500 | 0.164 (6.1× faster than real time) | 0.179 |
 | 524,176 | 2,500 | 0.933 | 1.03 |
-| 1,048,576 | 500 | | 1.13 |
+| 1,048,576 | 500 | 0.965 | 1.13 |
 
 ms of computation per simulated ms on an RTX 5090 with the small model, 4 ms blocks and homeostatic thresholds, as replays of a captured graph. In the first column, PyTorch operations inside the captured graph draw the drive and pass it to `step` as `extra`; in the second, the neuron kernel draws it from the distributions given to `set_drive`. At these sizes the `extra` path is the faster one, by about 10%.
 
