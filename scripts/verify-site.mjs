@@ -16,7 +16,8 @@ for (const path of removed) assert(!existsSync(join(dist, path, 'index.html')), 
 assert.equal(readFileSync(join(dist, 'CNAME'), 'utf8').trim(), 'axo.axym.org');
 assert(existsSync(join(dist, 'pagefind/pagefind.js')), 'Search index missing');
 assert(!existsSync(join(dist, 'report/main.pdf')), 'The report PDF must not be self-hosted');
-assert(readFileSync(join(dist, 'index.html'), 'utf8').includes('class="fidelity-figure"'), 'Fidelity figure missing from the overview');
+assert(readFileSync(join(dist, 'index.html'), 'utf8').includes('class="overview-figure"'), 'Comparison figure missing from the overview');
+for (const name of ['central-comparison.svg', 'central-comparison-dark.svg', 'central-comparison.png']) assert(existsSync(join(dist, 'figures', name)), `figures/${name} missing`);
 assert(readFileSync(join(dist, 'sitemap.xml'), 'utf8').includes('https://axo.axym.org/api/'), 'API omitted from sitemap');
 assert(!existsSync(join(dist,'brand/axym-logo.svg')), 'Axym logo asset must not be deployed');
 assert(!existsSync(join(dist,'brand/axym-logo-192.png')), 'Axym touch logo must not be deployed');

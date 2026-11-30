@@ -23,7 +23,7 @@ try {
   assert.equal(await page.locator('h1').innerText(),'Overview');
   assert.equal(await page.locator('.nav-group a[aria-current="page"]').innerText(),'Overview');
   assert(await page.locator('.table-of-contents').isVisible());
-  assert(await page.locator('.fidelity-figure svg').isVisible(),'The overview needs its fidelity figure');
+  assert(await page.locator('.overview-figure .figure-dark').isVisible(),'The overview needs its comparison figure (dark variant in dark mode)');
   assert(/^['"]?Inter/.test(await page.locator('body').evaluate(el=>getComputedStyle(el).fontFamily)));
   assert(await page.evaluate(()=>[...document.fonts].some(font=>font.family.includes('Inter') && font.status==='loaded')),'The self-hosted Inter font must actually load');
   await page.screenshot({path:join(artifacts,'overview-desktop-dark.png'),fullPage:true});

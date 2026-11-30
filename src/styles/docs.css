@@ -1,6 +1,6 @@
-:root { color-scheme: light; --canvas: #fff; --text: #171717; --muted: #646464; --border: #e9e9e9; --soft: #f7f7f8; --brand: #3f007d; --primary: #3f007d; --accent: #3f007d; --link: #3f007d; --link-line: #9e9ac8; --link-hover-line: #3f007d; --active: #efebf5; --active-text: #3f007d; --active-line: #3f007d; --code: #f7f7f8; --focus: #3f007d; --fig-tcn: #8a8a8a; --fig-elm: #d4d4d4; --fig-small: #6950a3; --fig-medium: #3f007d; --fig-grid: #e9e9e9; --sidebar-width: 258px; --navbar-height: 64px; }
+:root { color-scheme: light; --canvas: #fff; --text: #171717; --muted: #646464; --border: #e9e9e9; --soft: #f7f7f8; --brand: #3f007d; --primary: #3f007d; --accent: #3f007d; --link: #3f007d; --link-line: #9e9ac8; --link-hover-line: #3f007d; --active: #efebf5; --active-text: #3f007d; --active-line: #3f007d; --code: #f7f7f8; --focus: #3f007d; --sidebar-width: 258px; --navbar-height: 64px; }
 /* Dark theme: near-black canvas. Link text keeps the body colour (the brand purple fails contrast on near-black); the brand ramp appears in underlines, accents and figure marks. */
-:root[data-theme='dark'] { color-scheme: dark; --canvas: #0a0a0a; --text: #ececec; --muted: #a3a3a3; --border: #232323; --soft: #151515; --primary: #fff; --accent: #6950a3; --link: #ececec; --link-line: #6950a3; --link-hover-line: #9e9ac8; --active: #1a0b2b; --active-text: #fff; --active-line: #9e9ac8; --code: #111112; --focus: #9e9ac8; --fig-tcn: #6b6b6b; --fig-elm: #3a3a3a; --fig-small: #6950a3; --fig-medium: #9e9ac8; --fig-grid: #232323; }
+:root[data-theme='dark'] { color-scheme: dark; --canvas: #0a0a0a; --text: #ececec; --muted: #a3a3a3; --border: #232323; --soft: #151515; --primary: #fff; --accent: #6950a3; --link: #ececec; --link-line: #6950a3; --link-hover-line: #9e9ac8; --active: #1a0b2b; --active-text: #fff; --active-line: #9e9ac8; --code: #111112; --focus: #9e9ac8; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 88px; }
 body { margin: 0; background: var(--canvas); color: var(--text); font-family: 'Inter Variable', Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.65; }
@@ -100,15 +100,6 @@ h1 { font-size: 36px; line-height: 1.18; letter-spacing: -.7px; margin: 0 0 15px
 .figure-card a, .figure-card img { display: block; width: 100%; }
 [data-theme='dark'] .figure-card { border-color: #fff; }
 .prose .figure-caption { margin: 0 0 28px; color: var(--muted); font-size: 14px; line-height: 1.6; }
-.fidelity-figure { margin: 28px 0 14px; }
-.fidelity-figure svg { display: block; width: 100%; height: auto; overflow: visible; }
-.fidelity-figure text { font-family: inherit; fill: var(--muted); font-size: 12px; }
-.fidelity-figure .fig-title { fill: var(--text); font-size: 13px; font-weight: 600; }
-.fidelity-figure .fig-legend { fill: var(--text); font-size: 12.5px; }
-.fidelity-figure .fig-tick { font-size: 11px; font-variant-numeric: tabular-nums; }
-.fidelity-figure .fig-grid { stroke: var(--fig-grid); stroke-width: 1; }
-.fidelity-figure .fig-axis { stroke: var(--muted); stroke-width: 1; }
-.fig-tcn { fill: var(--fig-tcn); } .fig-elm { fill: var(--fig-elm); } .fig-small { fill: var(--fig-small); } .fig-medium { fill: var(--fig-medium); }
 .resource-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 33px; }
 .resource-links a { padding: 7px 13px; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 14px; text-decoration: none; background: var(--canvas); }
 .resource-links a:hover { border-color: var(--primary); color: var(--primary); }

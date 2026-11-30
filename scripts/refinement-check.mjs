@@ -69,15 +69,15 @@ try {
   await page.goto(base + '/', {waitUntil: 'networkidle'});
   assert.equal(await page.locator('.overview-figure figcaption').count(), 0, 'Caption should be normal prose outside the graphic');
   assert(await page.locator('.figure-caption').innerText().then(text => text.includes('AxoBench v2 test split')));
-  for (const [theme, medium] of [['light', 'rgb(63, 0, 125)'], ['dark', 'rgb(158, 154, 200)']]) {
+  for (const theme of ['light', 'dark']) {
     if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('.theme-toggle').click();
     await page.waitForTimeout(200);
-    assert.equal(await page.locator('.fidelity-figure path.fig-medium').count(), 3);
-    assert.equal(await page.locator('.fidelity-figure path.fig-medium').first().evaluate(el => getComputedStyle(el).fill), medium);
+    assert(await page.locator(`.overview-figure .figure-${theme}`).isVisible(), `${theme} figure variant should show in ${theme} mode`);
+    assert(await page.locator(`.overview-figure .figure-${theme}`).evaluate(img => img.complete && img.naturalWidth > 0), `${theme} figure must load`);
     await page.screenshot({path: join(artifacts, `overview-desktop-${theme}.png`), fullPage: false});
   }
   assert((await page.locator('.prose').innerText()).includes('Jonathan Schäfer'));
-  results.push('Theme-adaptive fidelity figure in the brand ramp, normal-text caption, and consistent coauthor citation.');
+  results.push('Theme-adaptive comparison figure (light and dark exports of the report figure), normal-text caption, and consistent coauthor citation.');
 
   await page.goto(base + '/populations/', {waitUntil: 'networkidle'});
   assert(await page.locator('.error-callout').count() >= 2, 'Common errors need their own error-template callouts');

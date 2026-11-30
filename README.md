@@ -76,9 +76,9 @@ AxoBench API pages are generated the same way from a pinned AxoBench checkout:
 python scripts/generate-axobench-api.py --source ../AxoBench
 ```
 
-The overview's fidelity figure is inline SVG whose colours come from the theme's
-`--fig-*` variables; `python scripts/make-fidelity-figure.py` rewrites it from
-the values in the script. The guide examples were run against the pinned
+The overview's comparison figure is Figure 1 of the technical report
+(`AxoSim-paper/figures/central-comparison.tex`); `node scripts/sync-report-figure.mjs`
+exports it in the light and dark palettes to `public/figures/`. The guide examples were run against the pinned
 revision with the released checkpoints; rerun them after an API change.
 
 ## GitHub Pages and the custom domain
