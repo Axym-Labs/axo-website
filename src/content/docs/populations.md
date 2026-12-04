@@ -149,4 +149,4 @@ The sheet is square: use a population of `side * side` neurons.
 
 <p class="error-callout"><code>AssertionError</code> at <code>assert c.core == "gru" and c.layers == 1 and c.site_rank ...</code></p>
 
-The runtime executes the small model only; the medium model runs in the [reference network](/network/).
+The runtime executes the small model only; the medium and large models run in the [reference network](/network/).

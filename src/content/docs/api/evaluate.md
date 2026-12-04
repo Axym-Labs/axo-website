@@ -8,7 +8,7 @@ order: 222
 
 The evaluation reads packed AxoBench v2 data and applies AxoBench's `metric_set` per cell, with the spike threshold of each cell fitted to its spike count on validation traces. It needs AxoBench with `axobench.metrics.metric_set` (the `main` branch). The [evaluation guide](/evaluation/) defines the metrics and shows the commands.
 
-Module `axosim.neuron.evaluate`, revision [`76b4a8c`](https://github.com/Axym-Labs/axosim/tree/76b4a8ca17d14f21a6b86c417bee2c31430e32af).
+Module `axosim.neuron.evaluate`, revision [`a04fa41`](https://github.com/Axym-Labs/axosim/tree/a04fa41339f35eeea00326ce1b7dd9edf912bfc6).
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ axosim.neuron.evaluate.evaluate(
 ) -> dict
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/evaluate.py#L46-L77)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/evaluate.py#L46-L77)
 
 </div>
 
@@ -109,7 +109,7 @@ axosim.neuron.evaluate.evaluate_ood(
 ) -> dict
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/evaluate.py#L80-L109)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/evaluate.py#L80-L109)
 
 </div>
 
@@ -158,7 +158,7 @@ axosim.neuron.evaluate.predict(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/evaluate.py#L25-L43)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/evaluate.py#L25-L43)
 
 </div>
 
@@ -219,7 +219,7 @@ print(scores.shape, voltage_mv.dtype)
 axosim.neuron.evaluate.format_row(metrics: dict) -> str
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/evaluate.py#L112-L113)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/evaluate.py#L112-L113)
 
 </div>
 

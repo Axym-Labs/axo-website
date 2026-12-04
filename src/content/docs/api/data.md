@@ -8,7 +8,7 @@ order: 221
 
 AxoBench v2 stores the input of a trace as a dense `(6000, 1278)` int8 array of which about 1% is nonzero. `pack` rewrites a dataset root into flat arrays per split and cell: the channel of every event in time order, the event count up to each ms, the somatic voltage and the spikes. Events are +1 on the 639 excitatory and -1 on the 639 inhibitory channels, so the channel alone identifies an event. `Traces` memory-maps the packed arrays, so several processes share one copy through the page cache, and cuts windows out of them as a `Batch`. The [evaluation guide](/evaluation/#prepare-the-data) shows the commands in order; the examples here read a packed root in `./packed`.
 
-Module `axosim.neuron.data`, revision [`76b4a8c`](https://github.com/Axym-Labs/axosim/tree/76b4a8ca17d14f21a6b86c417bee2c31430e32af).
+Module `axosim.neuron.data`, revision [`a04fa41`](https://github.com/Axym-Labs/axosim/tree/a04fa41339f35eeea00326ce1b7dd9edf912bfc6).
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ axosim.neuron.data.pack(
 ) -> None
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L108-L123)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/data.py#L108-L123)
 
 </div>
 
@@ -86,7 +86,7 @@ axosim.neuron.data.pack_fine_voltage(
 ) -> None
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L92-L98)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/data.py#L92-L98)
 
 </div>
 
@@ -125,7 +125,7 @@ axosim.neuron.data.Batch(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L126-L161)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/data.py#L126-L161)
 
 </div>
 
@@ -177,7 +177,7 @@ torch.Size([1, 3, 1278]) 1.0 -1.0
 Batch.to(device: torch.device | str) -> 'Batch'
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L138-L140)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/data.py#L138-L140)
 
 </div>
 
@@ -210,7 +210,7 @@ The batch on another device (non-blocking copies).
 Batch.cat(first: 'Batch', second: 'Batch') -> 'Batch'
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L142-L153)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/data.py#L142-L153)
 
 </div>
 
@@ -244,7 +244,7 @@ The windows of two batches (a static method).
 Batch.dense_input() -> torch.Tensor
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L155-L161)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/data.py#L155-L161)
 
 </div>
 
@@ -277,7 +277,7 @@ axosim.neuron.data.Traces(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L164-L244)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/data.py#L164-L244)
 
 </div>
 
@@ -339,7 +339,7 @@ Traces.batch(
 ) -> Batch
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L217-L244)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/data.py#L217-L244)
 
 </div>
 
@@ -375,7 +375,7 @@ Windows `[first_step, first_step + steps)` of the given traces.
 Traces.__len__() -> int
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/data.py#L210-L211)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/data.py#L210-L211)
 
 </div>
 

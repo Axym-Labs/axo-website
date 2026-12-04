@@ -8,7 +8,7 @@ order: 211
 
 `Population` advances every neuron of a population in one Triton kernel per block of 1, 2 or 4 ms, with the neuron state in registers, then routes the spikes of the block over procedural contacts in a second kernel. A step needs no host synchronization and can be captured in a CUDA graph. The [population guide](/populations/) describes the contact model and shows a complete run.
 
-Module `axosim.neuron.runtime`, revision [`76b4a8c`](https://github.com/Axym-Labs/axosim/tree/76b4a8ca17d14f21a6b86c417bee2c31430e32af).
+Module `axosim.neuron.runtime`, revision [`a04fa41`](https://github.com/Axym-Labs/axosim/tree/a04fa41339f35eeea00326ce1b7dd9edf912bfc6).
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ axosim.neuron.runtime.Population(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/runtime.py#L162-L262)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/runtime.py#L162-L262)
 
 </div>
 
@@ -150,7 +150,7 @@ print(int(population.t), population.voltage_mv().shape, population.fired.dtype)
 Population.step(extra: torch.Tensor | None = None) -> None
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/runtime.py#L240-L259)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/runtime.py#L240-L259)
 
 </div>
 
@@ -177,7 +177,7 @@ Afterwards `fired[:count]` holds `4 * neuron + ms` (the ms within the block) of 
 Population.set_drive(mean: torch.Tensor, chol: torch.Tensor) -> None
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/runtime.py#L219-L222)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/runtime.py#L219-L222)
 
 </div>
 
@@ -206,7 +206,7 @@ Every ms, each neuron of cell `k` receives `mean[k] + chol[k] @ z` with standard
 Population.reset() -> None
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/runtime.py#L224-L238)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/runtime.py#L224-L238)
 
 </div>
 
@@ -224,7 +224,7 @@ Clear the neuron states, pending contact events and clock, and set the rate esti
 Population.voltage_mv() -> torch.Tensor
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/runtime.py#L261-L262)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/runtime.py#L261-L262)
 
 </div>
 

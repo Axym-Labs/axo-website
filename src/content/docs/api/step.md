@@ -8,7 +8,7 @@ order: 205
 
 `Stepper` carries the state of a batch of neurons (filter traces and core states) and advances it by one ms from that ms's input. Its outputs equal those of `Neuron.forward` on the same sequence up to floating-point rounding (about 1e-4 in the logit and 1e-3 mV in the voltage). The [neuron guide](/neurons/#step-one-ms-at-a-time) shows it in use, and `Network` builds on it.
 
-Module `axosim.neuron.step`, revision [`76b4a8c`](https://github.com/Axym-Labs/axosim/tree/76b4a8ca17d14f21a6b86c417bee2c31430e32af).
+Module `axosim.neuron.step`, revision [`a04fa41`](https://github.com/Axym-Labs/axosim/tree/a04fa41339f35eeea00326ce1b7dd9edf912bfc6).
 
 <section class="api-symbol" id="api-stepper">
 
@@ -20,7 +20,7 @@ Module `axosim.neuron.step`, revision [`76b4a8c`](https://github.com/Axym-Labs/a
 axosim.neuron.step.Stepper(model: Neuron, cell: torch.Tensor)
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/step.py#L16-L67)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/step.py#L16-L67)
 
 </div>
 
@@ -76,7 +76,7 @@ torch.Size([3]) torch.float32
 Stepper.step(events: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/step.py#L39-L67)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/step.py#L39-L67)
 
 </div>
 
@@ -108,7 +108,7 @@ Advance one ms, without gradients.
 Stepper.reset() -> None
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/step.py#L32-L37)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/step.py#L32-L37)
 
 </div>
 

@@ -19,6 +19,7 @@ const apiSections: Record<string, { index: string; groups: string[] }> = {
 };
 const researchUrl = 'https://axym.org/work/axosim-fly-geometry/';
 const demoUrl = 'https://axym.org/work/axosim-connectome-demo/';
+const leaderboardUrl = 'https://axym.org/work/axobench-private-test/';
 const url = (id: string) => id === 'overview' ? '/' : id === 'api/index' ? '/api/' : `/${id}/`;
 const index = entries.findIndex(item => item.id === entry.id);
 const previous = entries[index - 1];
@@ -98,6 +99,7 @@ const toc = headings.filter(heading => heading.depth === 2 || heading.depth === 
             <span class="paper-link" aria-disabled="true">Technical report <span class="paper-pending">soon</span></span>
             <a class="demo-link" href={researchUrl}>Connectome update <span aria-hidden="true">↗</span></a>
             <a class="demo-link interactive-demo-link" href={demoUrl}>Connectome demo <span aria-hidden="true">↗</span></a>
+            <a class="demo-link" href={leaderboardUrl}>AxoBench Leaderboard <span aria-hidden="true">↗</span></a>
           </>}
         </section>)}
       </nav>

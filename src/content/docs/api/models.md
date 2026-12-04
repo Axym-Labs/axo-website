@@ -8,7 +8,7 @@ order: 201
 
 A model maps the input events of a neuron to a spike logit and a somatic voltage for every ms. The input of a ms has 1,278 channels, +1 for an excitatory and -1 for an inhibitory event on one of 639 synaptic sites (channels 0 to 638 excitatory, 639 to 1277 inhibitory), and the model receives the cell as an index into its cell embedding. Both outputs have shape `(batch, steps)` in float32; the spike probability of a ms is the sigmoid of the logit, and the voltage is in model units, `(mV - VOLTAGE_OFFSET) / VOLTAGE_SCALE`. The [model guide](/models/) describes the two released models and the [neuron guide](/neurons/) shows complete runs.
 
-Module `axosim.neuron.models`, revision [`76b4a8c`](https://github.com/Axym-Labs/axosim/tree/76b4a8ca17d14f21a6b86c417bee2c31430e32af).
+Module `axosim.neuron.models`, revision [`a04fa41`](https://github.com/Axym-Labs/axosim/tree/a04fa41339f35eeea00326ce1b7dd9edf912bfc6).
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Module `axosim.neuron.models`, revision [`76b4a8c`](https://github.com/Axym-Labs
 | `VOLTAGE_SCALE` | `10.0` | mV per model unit. |
 | `SEGMENT_FEATURES` | `16` | Features per site and cell with `site_features`: seven of the site's dendritic segment, the same seven times the channel's sign, the sign and a constant. |
 | `PRETRAINED_REPO` | `'Axym-Labs/AxoSim'` | Hugging Face Hub repository of the released checkpoints. |
-| `PRETRAINED` | `('small', 'medium')` | Names accepted by `load_pretrained`. |
+| `PRETRAINED` | `('small', 'medium', 'large', 'small-population')` | Names accepted by `load_pretrained`. |
 
 ## Checkpoint format
 
@@ -29,7 +29,7 @@ A checkpoint is one file written by `torch.save` and read by `load_model` with `
 | `cells` | `list[str]` | Extra entry of the released checkpoints: the 12 training cells. |
 | `cell_index` | `dict[str, int]` | Extra entry of the released checkpoints: the model index of each of the 15 AxoBench cells, the value to pass as `cell`. |
 
-`save_model(model, path, **extra)` writes `config` and `state` and stores every keyword argument as a further entry, which is how `cells` and `cell_index` enter. The weights of the small model are `sites` `(1278, 16)`, `site_map.weight` `(96, 16)`, `filters.log_tau` `(4, 16)`, `from_filters.weight` `(32, 64)`, the cell map `cell.map` `(64, 57)`, one GRU block `blocks.0` of width 32 and the readout `readout.weight` `(2, 64)`; the medium model has `sites` `(1278, 256)`, `filters.log_tau` `(4, 32)`, `from_filters.weight` `(128, 128)`, a cell map `(256, 57)`, an input MLP `input_mlp` (128 to 256 to 128), a GRU block of width 128 and a readout `(2, 256)`.
+`save_model(model, path, **extra)` writes `config` and `state` and stores every keyword argument as a further entry, which is how `cells` and `cell_index` enter. The weights of the small model are `sites` `(1278, 16)`, `site_map.weight` `(96, 16)`, `filters.log_tau` `(4, 16)`, `from_filters.weight` `(32, 64)`, the cell map `cell.map` `(64, 57)`, one GRU block `blocks.0` of width 32 and the readout `readout.weight` `(2, 64)`; the medium model has `sites` `(1278, 256)`, `filters.log_tau` `(4, 32)`, `from_filters.weight` `(128, 128)`, a cell map `(256, 57)`, an input MLP `input_mlp` (128 to 256 to 128), a GRU block of width 128 and a readout `(2, 256)`; the large model has `sites` `(1278, 768)`, `filters.log_tau` `(8, 64)`, `from_filters.weight` `(256, 512)`, a cell map `(512, 57)`, an input MLP (256 to 512 to 256), a GRU block of width 256 and a readout `(2, 512)`.
 
 <section class="api-symbol" id="api-load-pretrained">
 
@@ -45,7 +45,7 @@ axosim.neuron.models.load_pretrained(
 ) -> tuple[nn.Module, dict]
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/models.py#L719-L730)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/models.py#L753-L764)
 
 </div>
 
@@ -57,7 +57,7 @@ Needs `huggingface_hub` (`pip install 'axosim[hub]'`), which caches the download
 
 <dl class="api-parameters">
 <dt><code>name</code> <span class="api-type">str</span></dt>
-<dd><span class="api-default">default <code>'small'</code>.</span> <code>"small"</code> or <code>"medium"</code>.</dd>
+<dd><span class="api-default">default <code>'small'</code>.</span> <code>"small"</code>, <code>"medium"</code>, <code>"large"</code> or <code>"small-population"</code> (the small model fine-tuned on population contexts).</dd>
 <dt><code>device</code> <span class="api-type">str</span></dt>
 <dd><span class="api-default">default <code>'cpu'</code>.</span> Device of the returned model, such as <code>"cpu"</code> or <code>"cuda"</code>.</dd>
 <dt><code>revision</code> <span class="api-type">str | None</span></dt>
@@ -96,7 +96,7 @@ Neuron 32 0
 axosim.neuron.models.load_model(path, device: str = 'cpu') -> tuple[nn.Module, dict]
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/models.py#L706-L712)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/models.py#L740-L746)
 
 </div>
 
@@ -148,7 +148,7 @@ print(sorted(saved), loaded.config.width)
 axosim.neuron.models.save_model(model: nn.Module, path, **extra) -> None
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/models.py#L702-L703)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/models.py#L736-L737)
 
 </div>
 
@@ -194,7 +194,7 @@ axosim.neuron.models.build_model(
 ) -> nn.Module
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/models.py#L696-L699)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/models.py#L730-L733)
 
 </div>
 
@@ -245,7 +245,7 @@ axosim.neuron.models.summed_site_embeddings(
 ) -> torch.Tensor
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/models.py#L267-L284)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/models.py#L301-L318)
 
 </div>
 
@@ -319,7 +319,7 @@ axosim.neuron.models.ModelConfig(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/models.py#L30-L76)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/models.py#L30-L76)
 
 </div>
 
@@ -329,23 +329,23 @@ The table lists the fields that the released models set or that `Stepper`, `Popu
 
 <p class="api-label">Fields</p>
 
-| Field | Default | Small | Medium | Meaning |
-| --- | --- | --- | --- | --- |
-| `core` | `'gru'` | `'gru'` | `'gru'` | Sequence core: `"gru"` or `"lstm"` (cuDNN); further cores serve experiments. |
-| `width` | `128` | `32` | `128` | Width of the core and of its input. |
-| `layers` | `1` | `1` | `1` | Number of core blocks, each a pre-norm residual block. |
-| `dropout` | `0.0` | `0.0` | `0.0` | Dropout in the core blocks; `ContactAdaptation` needs 0. |
-| `cell_embedding` | `'features'` | `'features'` | `'features'` | `"features"`: an affine map of the cell's features gives a log-gain and a shift of the summed input of every step; `"table"`: a free embedding per cell; `"none"`. |
-| `spike_feedback` | `False` | `False` | `False` | The true spike of the previous step is an input (`forward(spikes=...)`); `closed_loop` runs such a model on its own spikes. |
-| `voltage_samples` | `1` | `1` | `1` | Voltage outputs per step: 1, or 4 for the voltage at t, t + 0.25, t + 0.5 and t + 0.75 ms. |
-| `synaptic_filters` | `0` | `4` | `4` | Banks of leaky integrators on the summed input, with learned time constants initialized log-spaced from 2 to 100 ms; after training they lie between 0.8 and 8.6 ms in the released models. |
-| `filter_width` | `0` | `16` | `32` | Channels per filter bank, mapped linearly to the core width; 0 for the core width without a map. |
-| `tie_segments` | `False` | `True` | `True` | Channels whose synapses share a dendritic segment of a cell share one site row in that cell (the mean of their rows), using the `site_groups` buffer. |
-| `substeps` | `1` | `1` | `1` | State updates per ms; the input enters at the first, and the outputs are read at each (4 kHz with 4). |
-| `input_mlp` | `0` | `0` | `2` | Hidden width, as a multiple of `width`, of a residual MLP on the input of each step after the cell map; 0 for none. |
-| `readout_input` | `False` | `True` | `True` | The readout sees the input of the step next to the core state. |
-| `patch` | `1` | `1` | `1` | ms per core step: the core consumes the inputs of a patch at once, and each ms of the next patch is read from the state after the previous patch plus a learned phase. |
-| `site_rank` | `0` | `16` | `0` | Dimension of the site rows; they are mapped linearly to the full input after summation, so each event adds `site_rank` numbers. 0 for full-width rows. |
+| Field | Default | Small | Medium | Large | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| `core` | `'gru'` | `'gru'` | `'gru'` | `'gru'` | Sequence core: `"gru"` or `"lstm"` (cuDNN); further cores serve experiments. |
+| `width` | `128` | `32` | `128` | `256` | Width of the core and of its input. |
+| `layers` | `1` | `1` | `1` | `1` | Number of core blocks, each a pre-norm residual block. |
+| `dropout` | `0.0` | `0.0` | `0.0` | `0.0` | Dropout in the core blocks; `ContactAdaptation` needs 0. |
+| `cell_embedding` | `'features'` | `'features'` | `'features'` | `'features'` | `"features"`: an affine map of the cell's features gives a log-gain and a shift of the summed input of every step; `"table"`: a free embedding per cell; `"none"`. |
+| `spike_feedback` | `False` | `False` | `False` | `False` | The true spike of the previous step is an input (`forward(spikes=...)`); `closed_loop` runs such a model on its own spikes. |
+| `voltage_samples` | `1` | `1` | `1` | `1` | Voltage outputs per step: 1, or 4 for the voltage at t, t + 0.25, t + 0.5 and t + 0.75 ms. |
+| `synaptic_filters` | `0` | `4` | `4` | `8` | Banks of leaky integrators on the summed input, with learned time constants initialized log-spaced from 2 to 100 ms; after training they lie between 0.8 and 8.6 ms in the released models. |
+| `filter_width` | `0` | `16` | `32` | `64` | Channels per filter bank, mapped linearly to the core width; 0 for the core width without a map. |
+| `tie_segments` | `False` | `True` | `True` | `True` | Channels whose synapses share a dendritic segment of a cell share one site row in that cell (the mean of their rows), using the `site_groups` buffer. |
+| `substeps` | `1` | `1` | `1` | `1` | State updates per ms; the input enters at the first, and the outputs are read at each (4 kHz with 4). |
+| `input_mlp` | `0` | `0` | `2` | `2` | Hidden width, as a multiple of `width`, of a residual MLP on the input of each step after the cell map; 0 for none. |
+| `readout_input` | `False` | `True` | `True` | `True` | The readout sees the input of the step next to the core state. |
+| `patch` | `1` | `1` | `1` | `1` | ms per core step: the core consumes the inputs of a patch at once, and each ms of the next patch is read from the state after the previous patch plus a learned phase. |
+| `site_rank` | `0` | `16` | `0` | `0` | Dimension of the site rows; they are mapped linearly to the full input after summation, so each event adds `site_rank` numbers. 0 for full-width rows. |
 
 <p class="api-label">Example</p>
 
@@ -373,7 +373,7 @@ gru 1 0
 axosim.neuron.models.Neuron(config: ModelConfig, cell_features: torch.Tensor)
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/models.py#L359-L584)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/models.py#L393-L618)
 
 </div>
 
@@ -437,7 +437,7 @@ Neuron.forward(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/models.py#L435-L448)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/models.py#L469-L482)
 
 </div>
 
@@ -500,7 +500,7 @@ Neuron.forward_summed(
 ) -> tuple[torch.Tensor, torch.Tensor]
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/models.py#L450-L454)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/models.py#L484-L488)
 
 </div>
 
@@ -561,7 +561,7 @@ Neuron.hidden(
 ) -> torch.Tensor
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/models.py#L456-L501)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/models.py#L490-L535)
 
 </div>
 
@@ -613,7 +613,7 @@ torch.Size([2, 50, 32])
 Neuron.outputs(x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/models.py#L543-L551)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/models.py#L577-L585)
 
 </div>
 
@@ -660,7 +660,7 @@ torch.Size([2, 50]) torch.Size([2, 50, 1])
 Neuron.site_table() -> torch.Tensor
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/models.py#L515-L520)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/models.py#L549-L554)
 
 </div>
 

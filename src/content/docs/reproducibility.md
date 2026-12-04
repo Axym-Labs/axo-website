@@ -25,7 +25,7 @@ python -m axosim.neuron.data ~/.cache/axobench/v2/minimal ~/.cache/axosim/packed
 python -m axosim.neuron.evaluate "$(hf download Axym-Labs/AxoSim small.pt --quiet)" --split test
 ```
 
-It prints Mean F1 0.4758, event error 11.87 mV and subthreshold error 1.075 mV for the small model as the mean over the 12 training cells; the medium model gives 0.589, 10.68 mV and 0.908 mV. The threshold of each cell comes from all 250 of its validation traces, so the result does not depend on a random choice.
+It prints Mean F1 0.4758, event error 11.87 mV and subthreshold error 1.075 mV for the small model as the mean over the 12 training cells; the medium model gives 0.589, 10.68 mV and 0.908 mV, and the large model 0.634, 10.16 mV and 0.846 mV. The threshold of each cell comes from all 250 of its validation traces, so the result does not depend on a random choice.
 
 The throughput figures were measured on an RTX 5090 as replays of a captured CUDA graph of 100 ms (25 steps of 4 ms blocks), after three eager steps and a warm-up of three replays, with the time taken between two synchronizations; the population had 20% inhibitory neurons, the drive came from AxoBench's mean channel rates (drawn either by PyTorch operations in the graph and passed as `extra`, or in the kernel from `set_drive`), and the thresholds started from the count-matched ones minus 1.5 with homeostasis towards 4 Hz. The adaptation figure is the mean time of five complete eager updates after two warm-up updates, each over chunks of 8,192 neurons with accumulated gradients and one Adam step.
 

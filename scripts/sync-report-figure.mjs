@@ -18,7 +18,8 @@ copyFileSync(join(report, 'figures/central-comparison.tex'), join(temp, 'figure.
 for (const name of ['Inter-Regular.ttf', 'Inter-SemiBold.ttf', 'OFL.txt']) {
   copyFileSync(join(report, 'assets/fonts', name), join(temp, 'assets/fonts', name));
 }
-// Light: the brand ramp, darkest for the large model. Dark: the same order of emphasis, brightest for large.
+// Light: the brand ramp, darkest for the small model, whose polygon has the largest area, and lightest for
+// the large model. Dark: the same order of emphasis, brightest for small.
 const themes = {
   light: { primary: '3F007D', secondary: '6950A3', light: '9E9AC8', ink: '171717', grid: 'D9D9DF', reference: '919191' },
   dark: { primary: 'DCDCEC', secondary: '9E9AC8', light: '6950A3', ink: 'ECECEC', grid: '414145', reference: 'A3A3A3' },

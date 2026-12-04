@@ -8,7 +8,7 @@ order: 213
 
 `ContactAdaptation` learns one efficacy per contact through a frozen model, with full backpropagation through time; `CudaGraphAdaptationStep` captures a fixed-shape update in a CUDA graph. The [adaptation guide](/adaptation/) shows both, with measured update times.
 
-Module `axosim.neuron.adapt`, revision [`76b4a8c`](https://github.com/Axym-Labs/axosim/tree/76b4a8ca17d14f21a6b86c417bee2c31430e32af).
+Module `axosim.neuron.adapt`, revision [`a04fa41`](https://github.com/Axym-Labs/axosim/tree/a04fa41339f35eeea00326ce1b7dd9edf912bfc6).
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ axosim.neuron.adapt.ContactAdaptation(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/adapt.py#L21-L48)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/adapt.py#L21-L48)
 
 </div>
 
@@ -97,7 +97,7 @@ ContactAdaptation.forward(
 ) -> tuple[torch.Tensor, torch.Tensor]
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/adapt.py#L39-L48)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/adapt.py#L39-L48)
 
 </div>
 
@@ -142,7 +142,7 @@ axosim.adaptation.CudaGraphAdaptationStep(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/adaptation.py#L54-L169)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/adaptation.py#L54-L169)
 
 </div>
 
@@ -206,7 +206,7 @@ CudaGraphAdaptationStep.capture(
 ) -> 'CudaGraphAdaptationStep'
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/adaptation.py#L65-L141)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/adaptation.py#L65-L141)
 
 </div>
 
@@ -257,7 +257,7 @@ CudaGraphAdaptationStep.__call__(
 ) -> torch.Tensor
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/adaptation.py#L143-L169)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/adaptation.py#L143-L169)
 
 </div>
 

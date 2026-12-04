@@ -32,7 +32,7 @@ INTERNAL = "experimental component, not used by the released models"
 UNDOCUMENTED = {
     **{("src/axosim/neuron/models.py", name): INTERNAL for name in (
         "GRU", "LEM", "ELM", "SLSTM", "FirstOutput", "mixer", "Block", "CellEmbedding", "tied_sites",
-        "ExponentialFilters", "Branches", "DBNN", "Members",
+        "ExponentialFilters", "Branches", "DBNN", "Members", "MinGRU",
         "Neuron.synaptic_input", "Neuron.for_cell", "Neuron.delayed", "Neuron.closed_loop", "Neuron.fit_threshold")},
     ("src/axosim/neuron/data.py", "Traces.ids"): "documented as an attribute (property)",
     ("src/axosim/neuron/network.py", "Graph.neurons"): "documented as an attribute (property)",
@@ -283,15 +283,15 @@ def field_table(params: list[dict], descriptions: dict[str, str]) -> list[str]:
         check(f"fields of the {model} checkpoint", "ModelConfig", config, names)
     show = lambda value: f"`{value!r}`" if isinstance(value, str) else f"`{value}`"
     lines = ['<p class="api-label">Fields</p>', "",
-             "| Field | Default | Small | Medium | Meaning |", "| --- | --- | --- | --- | --- |"]
+             "| Field | Default | Small | Medium | Large | Meaning |", "| --- | --- | --- | --- | --- | --- |"]
     for p in params:
         if p["name"] not in descriptions:
             continue
-        values = [RELEASED[m][p["name"]] for m in ("small", "medium")]
+        values = [RELEASED[m][p["name"]] for m in ("small", "medium", "large")]
         default = p["default"]
         cells = [show(v) for v in values]
         text = descriptions[p["name"]].replace("|", "\\|")
-        lines.append(f"| `{p['name']}` | `{default}` | {cells[0]} | {cells[1]} | {text} |")
+        lines.append(f"| `{p['name']}` | `{default}` | {cells[0]} | {cells[1]} | {cells[2]} | {text} |")
     lines.append("")
     return lines
 

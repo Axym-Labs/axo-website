@@ -8,7 +8,7 @@ order: 212
 
 A plain PyTorch population at 1 ms with an explicit contact graph. One `Stepper` advances all neurons on the full 1,278-channel input of their cells, so the network accepts any model that `Stepper` accepts and returns each neuron's input of every ms. Its pending events take `(max delay + 1) * neurons * 1278` bytes, 160 MB for 4,000 neurons with delays up to 30 ms. The [network guide](/network/) shows a run.
 
-Module `axosim.neuron.network`, revision [`76b4a8c`](https://github.com/Axym-Labs/axosim/tree/76b4a8ca17d14f21a6b86c417bee2c31430e32af).
+Module `axosim.neuron.network`, revision [`a04fa41`](https://github.com/Axym-Labs/axosim/tree/a04fa41339f35eeea00326ce1b7dd9edf912bfc6).
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ axosim.neuron.network.Graph(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/network.py#L25-L37)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/network.py#L25-L37)
 
 </div>
 
@@ -97,7 +97,7 @@ axosim.neuron.network.local_graph(
 ) -> Graph
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/network.py#L40-L80)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/network.py#L40-L80)
 
 </div>
 
@@ -171,7 +171,7 @@ axosim.neuron.network.Network(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/network.py#L83-L129)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/network.py#L83-L129)
 
 </div>
 
@@ -243,7 +243,7 @@ Network.step(
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/network.py#L104-L129)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/network.py#L104-L129)
 
 </div>
 
@@ -285,7 +285,7 @@ axosim.neuron.network.PoissonDrive(
 )
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/network.py#L132-L149)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/network.py#L132-L149)
 
 </div>
 
@@ -337,7 +337,7 @@ torch.Size([100, 1278]) torch.int8 -1 1
 PoissonDrive.step() -> torch.Tensor
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/network.py#L145-L149)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/network.py#L145-L149)
 
 </div>
 
@@ -368,7 +368,7 @@ axosim.neuron.network.channel_rates(
 ) -> torch.Tensor
 ```
 
-[Source](https://github.com/Axym-Labs/axosim/blob/76b4a8ca17d14f21a6b86c417bee2c31430e32af/src/axosim/neuron/network.py#L152-L159)
+[Source](https://github.com/Axym-Labs/axosim/blob/a04fa41339f35eeea00326ce1b7dd9edf912bfc6/src/axosim/neuron/network.py#L152-L159)
 
 </div>
 

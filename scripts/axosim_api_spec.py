@@ -5,7 +5,7 @@ source at the pinned revision. Every example runs as written (``scripts/check-ap
 and an "output" block is compared with what the example prints.
 """
 
-# The released checkpoints' configurations (``saved["config"]`` of small.pt and medium.pt); the
+# The released checkpoints' configurations (``saved["config"]`` of small.pt, medium.pt and large.pt); the
 # generator checks that the keys are exactly the fields of ModelConfig.
 _SHARED = {
     "core": "gru", "layers": 1, "mlp": 0, "head_dim": 32, "state": 16, "dropout": 0.0, "longest_memory": 0,
@@ -20,6 +20,7 @@ _SHARED = {
 RELEASED = {
     "small": {**_SHARED, "width": 32, "filter_width": 16, "input_mlp": 0, "site_rank": 16},
     "medium": {**_SHARED, "width": 128, "filter_width": 32, "input_mlp": 2, "site_rank": 0},
+    "large": {**_SHARED, "width": 256, "filter_width": 64, "input_mlp": 2, "site_rank": 0, "synaptic_filters": 8},
 }
 
 TINY = "Neuron(ModelConfig(width=16), torch.randn(3, 5))"
@@ -65,7 +66,9 @@ PAGES = [
                 "`(32, 64)`, the cell map `cell.map` `(64, 57)`, one GRU block `blocks.0` of width 32 and the readout "
                 "`readout.weight` `(2, 64)`; the medium model has `sites` `(1278, 256)`, `filters.log_tau` `(4, 32)`, "
                 "`from_filters.weight` `(128, 128)`, a cell map `(256, 57)`, an input MLP `input_mlp` (128 to 256 to 128), "
-                "a GRU block of width 128 and a readout `(2, 256)`."
+                "a GRU block of width 128 and a readout `(2, 256)`; the large model has `sites` `(1278, 768)`, "
+                "`filters.log_tau` `(8, 64)`, `from_filters.weight` `(256, 512)`, a cell map `(512, 57)`, an input MLP "
+                "(256 to 512 to 256), a GRU block of width 256 and a readout `(2, 512)`."
             )),
         ],
         "symbols": [
@@ -74,7 +77,7 @@ PAGES = [
                 "summary": "Download a released checkpoint from the Hugging Face Hub and load it.",
                 "body": "Needs `huggingface_hub` (`pip install 'axosim[hub]'`), which caches the downloaded file under `~/.cache/huggingface`. An unknown name raises `ValueError`; a missing `huggingface_hub` raises `ImportError`.",
                 "params": {
-                    "name": "`\"small\"` or `\"medium\"`.",
+                    "name": "`\"small\"`, `\"medium\"`, `\"large\"` or `\"small-population\"` (the small model fine-tuned on population contexts).",
                     "device": "Device of the returned model, such as `\"cpu\"` or `\"cuda\"`.",
                     "revision": "Hub branch, tag or commit of `Axym-Labs/AxoSim`; `None` for the latest. Pin it to reproduce a result.",
                 },
