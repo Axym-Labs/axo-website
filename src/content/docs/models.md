@@ -52,13 +52,13 @@ AxoSim releases three models of one design, each trained jointly on the 12 train
 
 | Model | Parameters | Mean F1 ↑ | Event error (mV) ↓ | Subthreshold error (mV) ↓ |
 | --- | ---: | ---: | ---: | ---: |
-| TCN | | 0.314 | 13.2 | 1.20 |
-| Branch-ELM | | 0.313 | 13.3 | 1.12 |
+| TCN | | 0.329 | 13.2 | 1.18 |
+| Branch-ELM | | 0.489 | 12.5 | 0.95 |
 | AxoSim small | 34,466 | 0.476 | 11.87 | 1.075 |
 | AxoSim medium | 525,058 | 0.589 | 10.68 | 0.908 |
 | AxoSim large | 1,803,522 | 0.634 | 10.16 | 0.846 |
 
-All rows are scored on the test split of AxoBench v2 and averaged over the 12 training cells, with the spike threshold of each cell fitted to its spike count on validation traces. Mean F1 averages the spike F1 over matching tolerances from 0 to 5 ms; the event error is the voltage RMSE on steps near spikes or with extreme or fast-changing voltage, and the subthreshold error the RMSE on all other steps ([evaluation](/evaluation/#the-metrics) defines them). TCN and Branch-ELM are the AxoBench baselines, the TCN with the cell identity as an input and Branch-ELM trained per cell. The baselines were trained with their published settings on the 2,000 training traces per cell of the minimal variant, with the clipped voltage as target (mean of three seeds); the AxoSim models saw the 8,000 traces per cell of the full variant and more traces simulated with the same cell models and input statistics: 16,000 per Allen cell for small and medium, 24,000 to 28,000 per cell for large. Trained on the baselines' 2,000 traces per cell alone, a width-128 AxoSim model reaches a Mean F1 of 0.426, 12.31 mV and 1.137 mV. Throughput counts 1-ms neuron predictions per second on one RTX 5090, all models timed in one session (TCN 3.8 M, Branch-ELM 0.81 M).
+All rows are scored on the test split of AxoBench v2 and averaged over the 12 training cells, with the spike threshold of each cell fitted to its spike count on validation traces. Mean F1 averages the spike F1 over matching tolerances from 0 to 5 ms; the event error is the voltage RMSE on steps near spikes or with extreme or fast-changing voltage, and the subthreshold error the RMSE on all other steps ([evaluation](/evaluation/#the-metrics) defines them). TCN and Branch-ELM are the AxoBench baselines, the TCN with the cell identity as an input and Branch-ELM trained per cell. The baselines were retrained on the 8,000 traces per cell of the full variant, with the clipped voltage as target (mean of three seeds): the TCN with its published settings, Branch-ELM for 87,500 batches of 32 instead of the published 5,000, which leave it far from converged. The AxoSim models saw the same 8,000 traces per cell and more traces simulated with the same cell models and input statistics: 16,000 per Allen cell for small and medium, 24,000 to 28,000 per cell for large. Trained on AxoBench's traces alone, a width-128 AxoSim model reaches a Mean F1 of 0.469 to 0.493 on validation traces, on a par with Branch-ELM. On the 2,000 traces per cell of the minimal variant, where AxoBench first trained its baselines (TCN 0.314, Branch-ELM 0.313), a width-128 AxoSim model reaches 0.426, 12.31 mV and 1.137 mV. Throughput counts 1-ms neuron predictions per second on one RTX 5090, all models timed in one session (TCN 3.8 M, Branch-ELM 0.81 M).
 
 ## How the models work
 
