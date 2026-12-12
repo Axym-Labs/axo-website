@@ -19,7 +19,7 @@ const apiSections: Record<string, { index: string; groups: string[] }> = {
 };
 const researchUrl = 'https://axym.org/work/axosim-fly-geometry/';
 const demoUrl = 'https://axym.org/work/axosim-connectome-demo/';
-const leaderboardUrl = 'https://axym.org/work/axobench-private-test/';
+const leaderboardUrl = 'https://axym.org/work/axobench-leaderboard/';
 const url = (id: string) => id === 'overview' ? '/' : id === 'api/index' ? '/api/' : `/${id}/`;
 const index = entries.findIndex(item => item.id === entry.id);
 const previous = entries[index - 1];
